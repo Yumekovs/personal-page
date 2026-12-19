@@ -6,12 +6,81 @@
   const cfg = window.SITE_CONFIG || {};
   const $ = (id) => document.getElementById(id);
 
+  // --- Animation Manager: central control for all rAF loops ---
+  // Caps FPS to ~30, pauses on hidden tab, cleans up on unload
+  const AnimationManager = (() => {
+    const loops = new Map(); // id -> { fn, lastTime, targetFPS, running }
+    let paused = false;
+    let animationId = 0;
+
+    function tick(now) {
+      if (paused) {
+        animationId = requestAnimationFrame(tick);
+        return;
+      }
+      for (const [, loop] of loops) {
+        if (!loop.running) continue;
+        const targetFrameTime = 1000 / loop.targetFPS;
+        if (now - loop.lastTime >= targetFrameTime) {
+          const dt = Math.min(0.05, Math.max(0, (now - loop.lastTime) / 1000));
+          loop.lastTime = now;
+          try { loop.fn(dt, now); } catch (e) { console.error("[AnimationManager]", e); }
+        }
+      }
+      animationId = requestAnimationFrame(tick);
+    }
+
+    // Start the central ticker
+    animationId = requestAnimationFrame(tick);
+
+    return {
+      /**
+       * @param {string} id - unique identifier for this loop
+       * @param {Function} fn - function(dt, now) to call each frame
+       * @param {number} [targetFPS=30] - target FPS (default 30)
+       */
+      add(id, fn, targetFPS = 30) {
+        if (loops.has(id)) this.remove(id);
+        loops.set(id, { fn, lastTime: performance.now(), targetFPS, running: true });
+      },
+      remove(id) {
+        loops.delete(id);
+      },
+      pause(id) {
+        const loop = loops.get(id);
+        if (loop) loop.running = false;
+      },
+      resume(id) {
+        const loop = loops.get(id);
+        if (loop) { loop.running = true; loop.lastTime = performance.now(); }
+      },
+      pauseAll() { paused = true; },
+      resumeAll() { paused = false; },
+      destroy() {
+        cancelAnimationFrame(animationId);
+        loops.clear();
+      }
+    };
+  })();
+
+  // Pause all animations when tab is hidden, resume when visible
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) AnimationManager.pauseAll();
+    else AnimationManager.resumeAll();
+  });
+
+  // Cleanup on page unload
+  window.addEventListener("pagehide", () => AnimationManager.destroy());
+
+  // Helper: cap devicePixelRatio at 1.5 for performance
+  const getDPR = () => Math.min(1.5, window.devicePixelRatio || 1);
+
   const state = {
-    steam: null,        // player из /api/steam
+    steam: null,
     steamLoading: true,
     steamError: null,
-    discordOk: false,   // Discord ответил успешно → игры берём только оттуда
-    discordGame: "",    // название игры из активности Discord
+    discordOk: false,
+    discordGame: "",
     discordStatus: ""
   };
 
@@ -1113,25 +1182,23 @@
     nextBurn = performance.now() + 5200 + Math.random() * 3000;
     cat.idleUntil = 0;
 
-    let last = performance.now();
-    function frame(now) {
-      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
-      last = now;
+    // Use AnimationManager for controlled 30 FPS loop
+    let lastTime = performance.now();
+    AnimationManager.add('garland', (dt, now) => {
       tick(now, dt);
       render();
-      requestAnimationFrame(frame);
-    }
-    requestAnimationFrame(frame);
+    }, 30);
 
-    let rz = 0;
+    // Resize handler with debounce
+    let resizeTimeout = 0;
     window.addEventListener("resize", () => {
-      cancelAnimationFrame(rz);
-      rz = requestAnimationFrame(() => {
+      clearTimeout(resizeTimeout);
+      resizeTimeout = setTimeout(() => {
         layout();
         cat.fixBulb = null; cat.jump = null; cat.carry = null; cat.then = null;
         cat.targetX = null; cat.idleUntil = 0;
         cat.x = clampX(cat.x);
-      });
+      }, 100);
     });
   }
 
@@ -1174,7 +1241,7 @@
     };
 
     function resize() {
-      dpr = Math.min(2, window.devicePixelRatio || 1);
+      dpr = getDPR();
       w = window.innerWidth;
       h = window.innerHeight;
       canvas.width = Math.floor(w * dpr);
@@ -1194,10 +1261,8 @@
       return;
     }
 
-    let last = performance.now();
-    function frame(now) {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
+    // Use AnimationManager for controlled 30 FPS loop
+    AnimationManager.add('snow', (dt, now) => {
       const t = now / 1000;
       for (const f of flakes) {
         f.y += f.vy * dt * 60;
@@ -1210,9 +1275,7 @@
         else if (f.x > w + 8) f.x = -8;
       }
       draw();
-      requestAnimationFrame(frame);
-    }
-    requestAnimationFrame(frame);
+    }, 30);
   }
 
   /* ---------- фоновые эффекты: ?bg=aurora | depth | season | photo | none ---------- */
@@ -1290,7 +1353,7 @@
     const FLY_COLORS = ["255,236,120", "200,255,140", "255,220,140", "180,245,255"];
 
     function resize() {
-      dpr = Math.min(2, window.devicePixelRatio || 1);
+      dpr = getDPR();
       W = Math.max(1, window.innerWidth);
       H = Math.max(1, window.innerHeight);
       canvas.width = Math.round(W * dpr);
@@ -1503,10 +1566,8 @@
       return;
     }
 
-    let last = performance.now();
-    function frame(now) {
-      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
-      last = now;
+    // Use AnimationManager for controlled 30 FPS loop
+    AnimationManager.add('backgroundFx', (dt, now) => {
       const t = now / 1000;
       if (wantCursor) {
         const k = Math.min(1, dt * 6), kp = Math.min(1, dt * 3.5);
@@ -1519,9 +1580,7 @@
         root.style.setProperty("--my", st.py.toFixed(3));
       }
       draw(t, dt);
-      requestAnimationFrame(frame);
-    }
-    requestAnimationFrame(frame);
+    }, 30);
   }
 
   // ---- часы в шапке: время и дата по Москве (UTC+3, без перевода часов) ----
@@ -1547,6 +1606,8 @@
 
   // ---- тик таймера активности в карточке Discord (#dact-time) ----
   function initActivityTimer() {
+    // Clear any existing timer to prevent leaks when loadDiscord() runs again
+    if (dactTimer) clearInterval(dactTimer);
     const actEl = $("dact-time");
     if (!actEl || !dactStart) return;
     function tick() {
