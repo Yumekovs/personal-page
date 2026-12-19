@@ -116,7 +116,162 @@ body::before {
   to   { transform: translate3d(40px, 60px, 0) scale(1.12); }
 }
 
-/* ===== фоновые варианты (?bg=aurora | depth | season) ===== */
+/* фото-фон (режим ?bg=photo или background: "photo") */
+.bg-photo {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  display: none;
+  opacity: 0;
+  background-color: #05060b;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  filter: blur(2.2px) saturate(0.95) brightness(0.8);
+  transform: scale(1.05);
+  transition: opacity 1.1s ease;
+}
+.bg-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 82% 68% at 50% 36%, rgba(5, 6, 14, 0.16) 0%, rgba(5, 6, 14, 0.46) 62%, rgba(3, 4, 11, 0.86) 100%),
+    linear-gradient(180deg, rgba(5, 6, 14, 0.46) 0%, rgba(5, 6, 14, 0.18) 30%, rgba(5, 6, 14, 0.4) 70%, rgba(5, 6, 14, 0.66) 100%);
+}
+html[data-bg="photo"] .bg-photo { display: block; }
+html[data-bg="photo"][data-photo-ready="1"] .bg-photo { opacity: 1; }
+html[data-bg="photo"] .bg-canvas,
+html[data-bg="photo"] .cursor-glow { display: block; }
+html[data-bg="photo"] .glow { opacity: 0.24; }
+html[data-bg="photo"] .aurora { display: none; }
+
+/* ===== музыкальный плеер ===== */
+.player {
+  position: fixed;
+  left: 20px;
+  bottom: 20px;
+  z-index: 20;
+  width: min(330px, calc(100vw - 40px));
+  padding: 13px 15px 12px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(16, 16, 28, 0.72), rgba(8, 9, 18, 0.8));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(18px) saturate(1.25);
+  -webkit-backdrop-filter: blur(18px) saturate(1.25);
+  box-shadow: 0 24px 60px -28px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--fg);
+}
+.player[hidden] { display: none; }
+.player__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(237, 238, 245, 0.55);
+}
+.player__state { display: inline-flex; align-items: center; gap: 6px; transition: color 0.25s; }
+.player__state i {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+  transition: background 0.25s, box-shadow 0.25s;
+}
+.player.is-playing .player__state { color: var(--accent-2); }
+.player.is-playing .player__state i { background: var(--accent-2); box-shadow: 0 0 10px var(--accent-2); }
+.player__track {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.player__track span { color: rgba(237, 238, 245, 0.52); font-weight: 500; }
+.player__controls { display: flex; align-items: center; gap: 8px; }
+.player__btn {
+  width: 34px; height: 34px;
+  padding: 0;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--fg);
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, transform 0.2s;
+}
+.player__btn:hover { background: rgba(255, 255, 255, 0.11); border-color: rgba(255, 255, 255, 0.24); }
+.player__btn:active { transform: scale(0.94); }
+.player__btn:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.player__btn svg { width: 14px; height: 14px; display: block; fill: currentColor; }
+.player__btn--play {
+  width: 38px; height: 38px;
+  background: color-mix(in srgb, var(--accent-2) 22%, rgba(255, 255, 255, 0.05));
+  border-color: color-mix(in srgb, var(--accent-2) 46%, transparent);
+  color: #fff;
+}
+.player__btn--play:hover { background: color-mix(in srgb, var(--accent-2) 36%, transparent); }
+.player__btn .player__ico--pause { display: none; }
+.player.is-playing .player__btn .player__ico--play { display: none; }
+.player.is-playing .player__btn .player__ico--pause { display: block; }
+.player__seek { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; margin-left: 4px; }
+.player__range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 16px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  --p: 0%;
+}
+.player__range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent-2) var(--p), rgba(255, 255, 255, 0.16) var(--p));
+}
+.player__range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 10px; height: 10px;
+  margin-top: -3px;
+  border-radius: 50%;
+  border: 0;
+  background: #fff;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent-2) 70%, transparent);
+}
+.player__range::-moz-range-track { height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); }
+.player__range::-moz-range-progress { height: 4px; border-radius: 999px; background: var(--accent-2); }
+.player__range::-moz-range-thumb {
+  width: 10px; height: 10px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent-2) 70%, transparent);
+}
+.player__times {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: rgba(237, 238, 245, 0.55);
+  font-variant-numeric: tabular-nums;
+}
+html[data-player="1"] .wrap { padding-bottom: 178px; }
+@media (max-width: 620px) {
+  .player { left: 12px; right: 12px; bottom: 12px; width: auto; padding: 11px 13px 10px; border-radius: 16px; }
+}
+
+/* ===== фоновые варианты (?bg=aurora | depth | season | photo) ===== */
 .aurora {
   position: fixed;
   inset: 0;

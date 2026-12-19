@@ -39,9 +39,24 @@ window.SITE_CONFIG = {
 
   // Фон: "depth" (по умолчанию) — сияние, звёзды, пылинки, параллакс и свет за курсором;
   // "aurora" — северное сияние + звёзды (спокойнее); "season" — сезонные частицы
-  // (лепестки/светлячки/листья/снег) + свет за курсором; "none" — старый тёмный градиент.
-  // Для предпросмотра: ?bg=aurora|depth|season|none
-  background: "depth",
+  // (лепестки/светлячки/листья/снег) + свет за курсором; "photo" — фото-фон из backgroundPhoto
+  // + дождь + звёзды; "none" — старый тёмный градиент.
+  // Для предпросмотра: ?bg=aurora|depth|season|photo|none или ?photo=<имя из assets/bg/>
+  background: "photo",
+  // Фото для режима "photo" (можно указать имя файла в assets/bg/ через ?photo=...)
+  // Другие варианты: sakura, aurora-lake, rain-glass
+  backgroundPhoto: "assets/bg/rain-city.webp",
+
+  // ---- Музыкальный плеер (внизу слева) ----
+  // Треки: Kevin MacLeod (incompetech.com), CC BY 4.0 (см. README «Музыка»).
+  // Чтобы добавить свои — положи mp3 в assets/music/ и допиши объект в tracks.
+  music: {
+    tracks: [
+      { title: "Floating Cities", artist: "Kevin MacLeod", src: "assets/music/floating-cities.mp3" },
+      { title: "Late Night Radio", artist: "Kevin MacLeod", src: "assets/music/late-night-radio.mp3" },
+      { title: "Lightless Dawn", artist: "Kevin MacLeod", src: "assets/music/lightless-dawn.mp3" }
+    ]
+  },
 
   // Ссылки: сколько угодно, порядок = порядок на странице
   links: [

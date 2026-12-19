@@ -1138,13 +1138,40 @@
     requestAnimationFrame(frame);
   }
 
-  /* ---------- фоновые эффекты: ?bg=aurora | depth | season ---------- */
+  /* ---------- фоновые эффекты: ?bg=aurora | depth | season | photo | none ---------- */
   function detectBg() {
-    const allowed = ["aurora", "depth", "season", "none"];
-    const qp = String(new URLSearchParams(location.search).get("bg") || "").toLowerCase();
+    const allowed = ["aurora", "depth", "season", "photo", "none"];
+    const params = new URLSearchParams(location.search);
+    const qp = String(params.get("bg") || "").toLowerCase();
+    const qphoto = String(params.get("photo") || "").trim();
+    // ?photo=<имя> без ?bg=... сразу включает фото-фон (удобно для предпросмотра)
+    if (!qp && /^[a-z0-9_-]+$/i.test(qphoto)) return "photo";
     if (allowed.includes(qp)) return qp;
     const fromCfg = String(cfg.background || "none").toLowerCase();
     return allowed.includes(fromCfg) ? fromCfg : "none";
+  }
+
+  // путь к фото: ?photo=<имя из assets/bg/> или backgroundPhoto из конфига
+  function detectPhoto() {
+    const qp = String(new URLSearchParams(location.search).get("photo") || "").trim();
+    if (/^[a-z0-9_-]+$/i.test(qp)) return `assets/bg/${qp}.webp`;
+    return String(cfg.backgroundPhoto || "").trim();
+  }
+
+  function initPhoto(path) {
+    const root = document.documentElement;
+    const el = document.querySelector(".bg-photo");
+    if (!path || !el) return false;
+    el.style.backgroundImage = `url("${path.replace(/"/g, "%22")}")`;
+    const img = new Image();
+    img.onload = () => { root.dataset.photoReady = "1"; };
+    img.onerror = () => {
+      console.warn("[bg-photo] не загрузился:", path);
+      root.dataset.photoReady = "1";
+    };
+    img.src = path;
+    if (img.complete && img.naturalWidth) root.dataset.photoReady = "1";
+    return true;
   }
 
   function initBackgroundFx(bg, season) {
@@ -1156,9 +1183,11 @@
     const glowEl = document.querySelector(".cursor-glow");
     const canvas = document.querySelector(".bg-canvas");
     const ctx = canvas && canvas.getContext("2d");
-    const wantCursor = bg === "depth" || bg === "season";
-    const withStars = bg === "aurora" || bg === "depth";
+    const isPhoto = bg === "photo";
+    const wantCursor = bg === "depth" || bg === "season" || isPhoto;
+    const withStars = bg === "aurora" || bg === "depth" || isPhoto;
     const withDust = bg === "depth";
+    const withRain = isPhoto;
     const withSeason = bg === "season" && season !== "winter";
     const st = { tx: 0.5, ty: 0.36, x: 0.5, y: 0.36, tpx: 0, tpy: 0, px: 0, py: 0 };
 
@@ -1176,7 +1205,7 @@
 
     if (!ctx) return;
     let W = 0, H = 0, dpr = 1;
-    const stars = [], dust = [], parts = [];
+    const stars = [], dust = [], parts = [], rain = [];
 
     const PETAL_COLORS = ["#ffd1e6", "#ffb7d5", "#ffe4f0", "#f9a8d4", "#fbcfe8"];
     const LEAF_COLORS = ["#fb923c", "#f97316", "#f43f5e", "#facc15", "#ea580c", "#fdba74"];
@@ -1191,12 +1220,22 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       if (!stars.length && withStars) {
-        const n = Math.round(Math.max(60, Math.min(150, (W * H) / 16000))) + (bg === "depth" ? 20 : 0);
+        const base = Math.round(Math.max(60, Math.min(150, (W * H) / 16000))) + (bg === "depth" ? 20 : 0);
+        const n = isPhoto ? Math.max(24, Math.round(base * 0.38)) : base;
         for (let i = 0; i < n; i++) {
           stars.push({
             x: Math.random(), y: Math.random(), r: rand(0.5, 1.6), a: rand(0.2, 0.7),
             sp: rand(0.5, 2.2), ph: rand(0, TAU), depth: rand(0.3, 1),
             tint: Math.random() < 0.25 ? pick(["200,220,255", "190,250,255", "230,210,255"]) : "255,255,255"
+          });
+        }
+      }
+      if (!rain.length && withRain) {
+        const rn = Math.round(Math.max(54, Math.min(130, (W * H) / 14000)));
+        for (let i = 0; i < rn; i++) {
+          rain.push({
+            x: Math.random() * W, y: Math.random() * H, len: rand(9, 24),
+            vy: rand(560, 960), slant: rand(0.14, 0.28), a: rand(0.06, 0.2), w: rand(0.7, 1.3), ph: rand(0, TAU)
           });
         }
       }
@@ -1264,6 +1303,27 @@
         ctx.globalAlpha = Math.max(0, a);
         ctx.fillStyle = "rgb(" + d.tint + ")";
         ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, TAU); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    function drawRain(t, dt) {
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "#dfe8ff";
+      for (const d of rain) {
+        d.y += d.vy * dt;
+        d.x += d.vy * d.slant * dt;
+        if (d.y - d.len > H + 10) {
+          d.y = -20 - Math.random() * 80;
+          d.x = Math.random() * (W + 200) - 100;
+        }
+        if (d.x > W + 30) d.x = -30;
+        const f = 0.75 + 0.25 * Math.sin(t * 2.2 + d.ph);
+        ctx.globalAlpha = d.a * f;
+        ctx.lineWidth = d.w;
+        ctx.beginPath();
+        ctx.moveTo(d.x - d.len * d.slant, d.y - d.len);
+        ctx.lineTo(d.x, d.y);
+        ctx.stroke();
       }
       ctx.globalAlpha = 1;
     }
@@ -1345,6 +1405,7 @@
       ctx.clearRect(0, 0, W, H);
       if (withStars) drawStars(t);
       if (withDust) drawDust(t, dt);
+      if (withRain) drawRain(t, dt);
       if (withSeason) {
         if (season === "spring") drawPetals(t, dt);
         else if (season === "summer") drawFireflies(t);
@@ -1405,10 +1466,121 @@
     document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
   }
 
+  // ---- музыкальный плеер: треки из config.js → music.tracks ----
+  function initPlayer() {
+    const el = $("player");
+    if (!el) return;
+    const tracks = (Array.isArray(cfg.music?.tracks) ? cfg.music.tracks : [])
+      .map((t) => (typeof t === "string" ? { src: t } : t))
+      .filter((t) => t && t.src);
+    if (!tracks.length) { // нет треков — плеер не показываем
+      el.hidden = true;
+      return;
+    }
+    const audio = $("player-audio");
+    const titleEl = $("player-title");
+    const stateEl = $("player-state-text");
+    const toggle = $("player-toggle");
+    const range = $("player-range");
+    const curEl = $("player-cur");
+    const durEl = $("player-dur");
+    if (!audio || !titleEl || !stateEl || !toggle || !range) return;
+
+    const fmt = (s) => {
+      if (!isFinite(s) || s < 0) s = 0;
+      const m = Math.floor(s / 60);
+      return m + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+    };
+    let idx = 0, seeking = false;
+
+    el.hidden = false;
+    document.documentElement.dataset.player = "1";
+
+    function renderTrack() {
+      const t = tracks[idx];
+      const title = t.title || "Без названия";
+      const artist = t.artist || "";
+      titleEl.innerHTML = artist
+        ? esc(title) + ' <span>· ' + esc(artist) + "</span>"
+        : esc(title);
+      el.classList.remove("is-playing");
+      stateEl.textContent = "paused";
+      toggle.setAttribute("aria-label", "Воспроизвести");
+    }
+    function setPlayingUI(on) {
+      el.classList.toggle("is-playing", on);
+      stateEl.textContent = on ? "playing" : "paused";
+      toggle.setAttribute("aria-label", on ? "Пауза" : "Воспроизвести");
+    }
+    function setProgress(p) {
+      range.value = String(p);
+      range.style.setProperty("--p", p.toFixed(2) + "%");
+    }
+    function load(i, andPlay) {
+      idx = (i + tracks.length) % tracks.length;
+      audio.src = tracks[idx].src;
+      audio.load();
+      seeking = false;
+      setProgress(0);
+      curEl.textContent = "0:00";
+      durEl.textContent = "0:00";
+      renderTrack();
+      if (andPlay) audio.play().catch(() => setPlayingUI(false));
+    }
+
+    toggle.addEventListener("click", () => {
+      if (audio.paused) audio.play().catch(() => setPlayingUI(false));
+      else audio.pause();
+    });
+    $("player-prev")?.addEventListener("click", () => {
+      if (audio.currentTime > 3) { audio.currentTime = 0; return; } // как в плеерах: сначала в начало трека
+      load(idx - 1, !audio.paused);
+    });
+    $("player-next")?.addEventListener("click", () => load(idx + 1, !audio.paused));
+
+    audio.addEventListener("play", () => setPlayingUI(true));
+    audio.addEventListener("pause", () => setPlayingUI(false));
+    audio.addEventListener("ended", () => load(idx + 1, true));
+    audio.addEventListener("loadedmetadata", () => { durEl.textContent = fmt(audio.duration); });
+    audio.addEventListener("timeupdate", () => {
+      if (seeking) return;
+      const d = audio.duration || 0;
+      curEl.textContent = fmt(audio.currentTime);
+      if (isFinite(d) && d > 0) setProgress((audio.currentTime / d) * 100);
+    });
+    audio.addEventListener("error", () => {
+      console.warn("[player] не удалось загрузить трек:", tracks[idx]?.src);
+      el.classList.remove("is-playing");
+      stateEl.textContent = "error";
+      toggle.setAttribute("aria-label", "Воспроизвести");
+    });
+
+    range.addEventListener("pointerdown", () => { seeking = true; });
+    range.addEventListener("input", () => {
+      seeking = true;
+      const p = Number(range.value) || 0;
+      range.style.setProperty("--p", p.toFixed(2) + "%");
+      const d = audio.duration || 0;
+      if (isFinite(d) && d > 0) curEl.textContent = fmt((p / 100) * d);
+    });
+    const endSeek = () => {
+      if (!seeking) return;
+      seeking = false;
+      const d = audio.duration || 0;
+      if (isFinite(d) && d > 0) audio.currentTime = (Number(range.value) / 100) * d;
+    };
+    range.addEventListener("change", endSeek);
+    range.addEventListener("pointerup", endSeek);
+
+    load(0, false);
+  }
+
   const season = detectSeason();
   initClock();
+  initPlayer();
   document.documentElement.dataset.season = season;
-  const bg = detectBg();
+  let bg = detectBg();
+  if (bg === "photo" && !initPhoto(detectPhoto())) bg = "depth"; // нет картинки — откат на сияние
   document.documentElement.dataset.bg = bg;
   if (bg !== "none") initBackgroundFx(bg, season);
   if (season === "winter") {

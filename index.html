@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="assets/styles.css" />
 </head>
 <body>
+  <div class="bg-photo" aria-hidden="true"></div>
   <div class="aurora" aria-hidden="true">
     <i class="aurora__band aurora__band--1"></i>
     <i class="aurora__band aurora__band--2"></i>
@@ -115,6 +116,31 @@
       <a href="https://vercel.com" target="_blank" rel="noopener noreferrer">hosted on Vercel</a>
     </footer>
   </main>
+
+  <aside class="player" id="player" hidden aria-label="Музыкальный плеер">
+    <div class="player__head">
+      <span>Music player</span>
+      <span class="player__state"><i aria-hidden="true"></i><span id="player-state-text">paused</span></span>
+    </div>
+    <div class="player__track" id="player-title">—</div>
+    <div class="player__controls">
+      <button type="button" class="player__btn" id="player-prev" aria-label="Предыдущий трек">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h2.2v14H7zM19 5v14L9.6 12z"/></svg>
+      </button>
+      <button type="button" class="player__btn player__btn--play" id="player-toggle" aria-label="Воспроизвести">
+        <svg class="player__ico player__ico--play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="player__ico player__ico--pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/></svg>
+      </button>
+      <button type="button" class="player__btn" id="player-next" aria-label="Следующий трек">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.8 12 5 5v14zM15 5h2.2v14H15z"/></svg>
+      </button>
+      <div class="player__seek">
+        <input type="range" class="player__range" id="player-range" min="0" max="100" step="0.1" value="0" aria-label="Перемотка" />
+        <div class="player__times"><span id="player-cur">0:00</span><span class="dot">·</span><span id="player-dur">0:00</span></div>
+      </div>
+    </div>
+    <audio id="player-audio" preload="metadata"></audio>
+  </aside>
 
   <script src="assets/config.js"></script>
   <script src="assets/app.js"></script>
