@@ -60,11 +60,10 @@ window.SITE_CONFIG = {
     autoPlay: true,
     // Громкость по умолчанию, 0–1 (50% = 0.5). Пользователь меняет слайдером, выбор запоминается.
     volume: 0.5,
-    // Локальный плейлист: Kevin MacLeod, CC BY 4.0 (см. README «Музыка»).
+    // Локальный плейлист (см. README «Музыка»).
     tracks: [
-      { title: "Floating Cities", artist: "Kevin MacLeod", src: "assets/music/floating-cities.mp3" },
-      { title: "Late Night Radio", artist: "Kevin MacLeod", src: "assets/music/late-night-radio.mp3" },
-      { title: "Lightless Dawn", artist: "Kevin MacLeod", src: "assets/music/lightless-dawn.mp3" }
+      { title: "Closer to Her", artist: "FORTUNA 812 feat. uglycruel", src: "assets/music/closer-to-her.mp3" },
+      { title: "Destroy it All", artist: "Ryutqc", src: "assets/music/destroy-it-all.mp3" }
     ]
   },
 

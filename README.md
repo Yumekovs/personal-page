@@ -76,10 +76,10 @@ git push
 ## Музыка
 
 Внизу слева — стеклянный плеер (`initPlayer` в `assets/app.js`): трек, play/pause, перемотка,
-время, prev/next. Автоплей выключен — старт по кнопке. Треки задаются в `music.tracks`
-в `assets/config.js`. Сейчас там три композиции Kevin MacLeod (incompetech.com),
-лицензия [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), файлы пережаты в 112 kbps.
-Свои треки кладите в `assets/music/` и прописывайте в `music.tracks`.
+время, prev/next, громкость (по умолчанию 50%, запоминается). Автозапуск при загрузке
+(`music.autoPlay`; если браузер запрещает звук без взаимодействия — старт при первом клике
+на странице). Треки задаются в `music.tracks` в `assets/config.js`. Свои треки кладите
+в `assets/music/` и прописывайте в `music.tracks`.
 
 ## Часы
 
