@@ -87,7 +87,11 @@
         cache: "no-store"
       });
       const json = await res.json();
-      if (!json.success) throw new Error(json.error?.message || "Lanyard error");
+      if (!json.success) {
+        const err = new Error(json.error?.message || "Lanyard error");
+        err.code = json.error?.code;
+        throw err;
+      }
 
       const d = json.data;
       const user = d.discord_user || {};
@@ -133,7 +137,11 @@
       body.innerHTML = html;
     } catch (e) {
       setStatus(st, "offline", "нет данных");
-      body.innerHTML = `<p class="muted">Не удалось получить статус. Проверь, что ты на сервере Lanyard и ID верный.</p>`;
+      const msg =
+        e.code === "user_not_monitored"
+          ? `Зайди на сервер <a href="https://discord.gg/lanyard" target="_blank" rel="noopener noreferrer">discord.gg/lanyard</a>, и статус появится здесь автоматически.`
+          : "Не удалось получить статус. Проверь, что Discord ID верный.";
+      body.innerHTML = `<p class="muted">${msg}</p>`;
       console.warn("[discord]", e);
     } finally {
       card.removeAttribute("aria-busy");
