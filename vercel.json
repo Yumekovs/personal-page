@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "name": "yumekov-personal-page",
-  "buildCommand": "cp assets/config.example.js assets/config.js",
+  "buildCommand": "if [ -n \"$SITE_CONFIG_B64\" ]; then echo \"$SITE_CONFIG_B64\" | base64 -d > assets/config.js; else cp assets/config.example.js assets/config.js; fi",
   "devCommand": "echo 'Use: npx vercel dev'",
   "installCommand": "echo skip",
   "outputDirectory": ".",
