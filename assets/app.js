@@ -180,7 +180,12 @@
     const body = $("discord-body");
     const st = $("discord-status");
 
+    // сброс старого единого таймера перед повторным запуском
+    if (dactTimer) clearInterval(dactTimer);
+    dactTimer = 0;
+
     if (!cfg.discordId) {
+      dactStart = 0;
       setStatus(st, "offline", "не настроен");
       body.innerHTML = `<p class="muted">Укажи <code>discordId</code> в <code>assets/config.js</code>, чтобы видеть живой статус.</p>`;
       card.removeAttribute("aria-busy");
@@ -215,7 +220,10 @@
       const playing = nonSteamActivities.find((a) => a.type === 0);  // «играет в …» (не Steam)
       const spotify = d.listening_to_spotify ? d.spotify : null;
 
-      // игра из Discord (не Steam) — только для Discord-карточки
+      // сброс времени старта, если нет активности
+      if (!spotify && !activity) dactStart = 0;
+
+      // игра из Discord (не Steam) — только для Discord-карточку
       const prevGame = state.discordGame;
       state.discordOk = true;
       state.discordStatus = status;
@@ -247,7 +255,7 @@
         const appId = activity.application_id || activity.applicationId || "";
         const icon = activityIconURL(activity);
         const sub = [activity.details, activity.state].filter(Boolean).join(" · ");
-        dactStart = activity.timestamps?.start || activity.created_at || Date.now();
+        dactStart = activity.timestamps?.start || Date.now();
 
         // если иконки нет от Discord — подгружаем по названию через /api/icon
         let iconHtml = "";
@@ -294,6 +302,14 @@
       }
 
       body.innerHTML = html;
+
+      // единый тик таймера «Играет в»: каждую секунду пересчитывает и обновляет текст
+      const tickDiscordTimer = () => {
+        const el = document.getElementById("dact-time");
+        if (el && dactStart) el.textContent = formatElapsed(dactStart);
+      };
+      tickDiscordTimer();
+      dactTimer = setInterval(tickDiscordTimer, 1000);
     } catch (e) {
       state.discordOk = false;
       state.discordGame = "";
@@ -503,7 +519,11 @@
 
   // и сразу при возврате на вкладку / фокусе / восстановлении сети
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) refreshAll(false);
+    if (!document.hidden) {
+      refreshAll(false);
+      const el = document.getElementById("dact-time");
+      if (el && dactStart) el.textContent = formatElapsed(dactStart);
+    }
   });
   window.addEventListener("focus", () => refreshAll(false));
   window.addEventListener("online", () => refreshAll(false));
