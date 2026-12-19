@@ -1,0 +1,36 @@
+/* ==========================================================================
+   НАСТРОЙКИ САЙТА — правь только этот файл.
+   После правок: git add -A && git commit -m "update config" && git push
+   ========================================================================== */
+
+window.SITE_CONFIG = {
+  // Имя и подпись
+  name: "malorty",
+  handle: "@rohimovmark",
+  tagline: "Code enthusiast & memecoin scalper",
+  footerName: "malorty",
+
+  // Аватар: ссылка на картинку или "" (тогда будут инициалы).
+  // Можно положить файл в assets/avatar.png и указать "assets/avatar.png".
+  avatar: "",
+
+  // ---- Discord (живой статус) ----
+  // 1) Зайди на сервер https://discord.gg/lanyard (обязательно, иначе статус не читается)
+  // 2) Включи в Discord: Настройки → Конфиденциальность → «Показывать текущую активность»
+  // 3) Вставь свой Discord ID (число, 17-19 цифр)
+  discordId: "",
+
+  // ---- Steam (живой статус) ----
+  // Вставь SteamID64 — 17 цифр. Узнать: https://steamid.io
+  // Профиль должен быть публичным. Ключ API не обязателен,
+  // но если добавишь STEAM_API_KEY в переменные Vercel — данные точнее.
+  steamId: "",
+
+  // Ссылки: сколько угодно, порядок = порядок на странице
+  links: [
+    { label: "GitHub", handle: "@flax-app", url: "https://github.com/flax-app", icon: "github" },
+    { label: "Telegram", handle: "@yumekov", url: "https://t.me/yumekov", icon: "telegram" },
+    { label: "Discord", handle: "@rohimovmark", url: "https://discord.gg/malorty", icon: "discord" },
+    { label: "Steam", handle: "profile", url: "https://steamcommunity.com/", icon: "steam" }
+  ]
+};
