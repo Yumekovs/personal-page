@@ -3,7 +3,7 @@
   "name": "yumekov-personal-page",
   "buildCommand": "cp assets/config.example.js assets/config.js",
   "devCommand": "echo 'Use: npx vercel dev'",
-  "installCommand": "echo 'No dependencies to install'",
+  "installCommand": "echo skip",
   "outputDirectory": ".",
   "github": {
     "enabled": true,
