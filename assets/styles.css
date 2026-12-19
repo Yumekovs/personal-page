@@ -458,7 +458,7 @@ html[data-bg="season"] .aurora::after { background: radial-gradient(ellipse 74% 
   z-index: 1;
   max-width: 760px;
   margin: 0 auto;
-  padding: 68px 22px 52px;
+  padding: 68px 22px 32px;
   display: flex;
   flex-direction: column;
   gap: 48px;
@@ -1142,7 +1142,7 @@ h1 {
 /* ===== responsive ===== */
 @media (max-width: 620px) {
   .wrap {
-    padding: 46px 17px 40px;
+    padding: 46px 17px 24px;
     gap: 38px;
   }
   .hero { gap: 18px; }
