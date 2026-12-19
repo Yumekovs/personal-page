@@ -41,13 +41,13 @@ function tag(xml, name) {
   return m ? decodeEntities(m[1]) : "";
 }
 
-async function fetchWithTimeout(url, ms = 8000) {
+async function fetchWithTimeout(url, { headers = {}, ms = 8000 } = {}) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), ms);
   try {
     return await fetch(url, {
       signal: ctrl.signal,
-      headers: { "User-Agent": "personal-page/1.0 (+vercel)" }
+      headers: { "User-Agent": "personal-page/1.0 (+vercel)", ...headers }
     });
   } finally {
     clearTimeout(timer);
@@ -97,10 +97,19 @@ async function viaWebApi(steamId, key) {
 }
 
 async function viaXmlProfile(steamId) {
-  const url = `https://steamcommunity.com/profiles/${encodeURIComponent(steamId)}/?xml=1`;
-  const res = await fetchWithTimeout(url);
-  if (!res.ok) throw new Error(`Steam XML: HTTP ${res.status}`);
-  const xml = await res.text();
+  const profileUrl = `https://steamcommunity.com/profiles/${encodeURIComponent(steamId)}`;
+  const ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126 Safari/537.36";
+
+  // XML (статус + 2-недельная статистика) и HTML профиля (текущая игра) — параллельно
+  const [xmlRes, htmlRes] = await Promise.all([
+    fetchWithTimeout(`${profileUrl}/?xml=1`),
+    fetchWithTimeout(profileUrl, {
+      headers: { "User-Agent": ua, "Accept-Language": "en-US,en;q=0.9" }
+    }).catch(() => null)
+  ]);
+
+  if (!xmlRes.ok) throw new Error(`Steam XML: HTTP ${xmlRes.status}`);
+  const xml = await xmlRes.text();
 
   if (/<error>/i.test(xml)) {
     throw new Error(`Профиль недоступен: ${tag(xml, "error") || "скрыт или не существует"}`);
@@ -110,10 +119,33 @@ async function viaXmlProfile(steamId) {
     throw new Error("Профиль Steam закрыт (privacyState=" + privacy + ")");
   }
 
+  // --- текущая игра из HTML профиля ---
+  let gameName = "";
+  let inGame = false;
+  if (htmlRes && htmlRes.ok) {
+    const html = await htmlRes.text();
+    if (/profile_in_game persona in-game/i.test(html) || /profile_in_game_name/i.test(html)) {
+      const m = html.match(/profile_in_game_name["']?[^>]*>\s*([\s\S]*?)\s*<\/div>/i);
+      if (m) {
+        gameName = m[1].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+        inGame = !!gameName;
+      }
+    }
+  }
+
+  // --- часы за 2 недели: сумма <hoursPlayed> в блоке mostPlayedGames ---
+  let minutes2w = 0;
+  const block = xml.match(/<mostPlayedGames>([\s\S]*?)<\/mostPlayedGames>/i);
+  if (block) {
+    const re = /<hoursPlayed>\s*([0-9]+(?:\.[0-9]+)?)\s*<\/hoursPlayed>/gi;
+    let m;
+    while ((m = re.exec(block[1]))) {
+      minutes2w += Math.round(parseFloat(m[1]) * 60);
+    }
+  }
+
   const online = tag(xml, "onlineState"); // offline | online | in-game
-  const inGame = /<inGameInfo>/i.test(xml);
-  const gameName = inGame ? tag(xml, "gameName") : "";
-  const state = inGame ? 1 : online === "online" ? 1 : 0;
+  const state = inGame || online === "in-game" ? 1 : online === "online" ? 1 : 0;
 
   const player = {
     name: tag(xml, "steamID") || "Steam",
@@ -121,10 +153,16 @@ async function viaXmlProfile(steamId) {
     state,
     stateLabel: inGame ? "в игре" : STATE_LABELS[state],
     game: gameName,
-    profileUrl: `https://steamcommunity.com/profiles/${steamId}`
+    inGame,
+    profileUrl
   };
-  const hours = tag(xml, "hoursPlayed2Wk");
-  if (hours) player.hoursLast2Weeks = `${hours} ч`;
+
+  if (minutes2w > 0) {
+    const h = minutes2w / 60;
+    player.hoursLast2Weeks = h >= 1 ? `${h.toFixed(1)} ч` : `${minutes2w} мин`;
+  } else {
+    player.hoursLast2Weeks = "0 ч";
+  }
   return player;
 }
 

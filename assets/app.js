@@ -168,7 +168,8 @@
 
       const p = json.player;
       const inGame = !!p.game;
-      setStatus(st, inGame ? "online" : p.state, inGame ? "в игре" : p.stateLabel);
+      const kind = inGame || p.state === 1 ? "online" : "offline";
+      setStatus(st, kind, inGame ? "в игре" : p.stateLabel);
 
       let html = `<div class="who">
         ${p.avatar ? `<img class="who__pic" src="${esc(p.avatar)}" alt="" loading="lazy" />` : ""}
