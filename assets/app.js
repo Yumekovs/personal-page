@@ -166,8 +166,8 @@
   }
 
   /* ---------- Steam-карточка ----------
-     Игра: приоритет у Discord-активности, иначе Steam.
-     Статус/часы/профиль: /api/steam. */
+     Игра и статус: приоритет у Discord (Lanyard), Steam — запасной вариант.
+     Часы/профиль/аватар: /api/steam. */
   function renderSteam() {
     const card = $("steam-card");
     const body = $("steam-body");
@@ -197,20 +197,27 @@
       return;
     }
 
-    const online = inGame || p?.state === 1;
-    const discordOnline = state.discordStatus && state.discordStatus !== "offline";
+    const discordOnline = !!state.discordStatus && state.discordStatus !== "offline";
+    const steamOnline = p?.state === 1;
+    const online = useDiscord ? (inGame || discordOnline) : (inGame || steamOnline);
+
     let statusText;
-    if (inGame) statusText = "в игре";
-    else if (p?.state === 1) statusText = p.stateLabel || "в сети";
-    else if (discordOnline) statusText = "в сети";
-    else statusText = p?.stateLabel || "не в сети";
-    setStatus(st, online || discordOnline ? "online" : "offline", statusText);
+    let sub;
+    if (inGame) {
+      statusText = "в игре";
+      sub = useDiscord ? "в игре · Discord" : "в игре · Steam";
+    } else if (useDiscord) {
+      // Discord доступен → статус берём только оттуда (Steam отстаёт)
+      statusText = discordOnline ? "в сети" : "не в сети";
+      sub = discordOnline ? "в сети · Discord" : "не в сети · Discord";
+    } else {
+      statusText = steamOnline ? (p?.stateLabel || "в сети") : "не в сети";
+      sub = p?.stateLabel || "";
+    }
+    setStatus(st, online ? "online" : "offline", statusText);
 
     const avatar = p?.avatar || "";
     const name = p?.name || "Steam";
-    const sub = inGame
-      ? (useDiscord ? "в игре · Discord" : "в игре · Steam")
-      : (p?.state === 1 ? p.stateLabel : discordOnline ? "в сети · Discord" : p?.stateLabel || "");
 
     let html = `<div class="who">
       ${avatar ? `<img class="who__pic" src="${esc(avatar)}" alt="" loading="lazy" />` : ""}
