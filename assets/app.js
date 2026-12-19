@@ -311,10 +311,12 @@
 
     const login = u?.login || user;
     const url = u?.html_url || `https://github.com/${encodeURIComponent(user)}`;
-    const avatar = u?.avatar_url || "";
-    const repos = Number(u?.public_repos ?? 0);
-    const followers = Number(u?.followers ?? 0);
-    const stats = u
+    // аватар тянется с github.com/<user>.png даже без API
+    const avatar = u?.avatar_url || `https://github.com/${encodeURIComponent(user)}.png?size=160`;
+    const fb = cfg.githubFallback || null;
+    const repos = Number(u?.public_repos ?? fb?.repos ?? 0);
+    const followers = Number(u?.followers ?? fb?.followers ?? 0);
+    const stats = u || fb
       ? `${repos} ${plural(repos, "репозиторий", "репозитория", "репозиториев")} · ` +
         `${followers} ${plural(followers, "подписчик", "подписчика", "подписчиков")}`
       : "публичная статистика недоступна";
