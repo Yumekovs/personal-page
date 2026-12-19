@@ -385,10 +385,10 @@
     const path = box.querySelector("path");
     const swags = 8;
     const seg = W / swags;
-    let d = "M 0 10";
+    let d = "M 0 16";
     for (let i = 0; i < swags; i++) {
       const x0 = i * seg;
-      d += ` Q ${(x0 + seg / 2).toFixed(1)} 58 ${(x0 + seg).toFixed(1)} 10`;
+      d += ` Q ${(x0 + seg / 2).toFixed(1)} 60 ${(x0 + seg).toFixed(1)} 16`;
     }
     path.setAttribute("d", d);
 
@@ -430,7 +430,7 @@
     const placeCat = (t, dir) => {
       const p = pointAt(t);
       cat.style.left = ((p.x / W) * 100).toFixed(3) + "%";
-      cat.style.top = p.y.toFixed(1) + "px";
+      cat.style.top = Math.max(p.y, 22).toFixed(1) + "px";
       // эмодзи-кот смотрит влево → при движении вправо отражаем
       cat.style.setProperty("--flip", dir > 0 ? "-1" : "1");
     };
