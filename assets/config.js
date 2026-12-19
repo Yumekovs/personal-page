@@ -28,7 +28,7 @@ window.SITE_CONFIG = {
 
   // Ссылки: сколько угодно, порядок = порядок на странице
   links: [
-    { label: "GitHub", handle: "@flax-app", url: "https://github.com/flax-app", icon: "github" },
+    { label: "GitHub", handle: "@Yumekovs", url: "https://github.com/Yumekovs", icon: "github" },
     { label: "Telegram", handle: "@Yumekovs", url: "https://t.me/Yumekovs", icon: "telegram" },
     { label: "Discord", handle: "@rohimovmark", url: "https://discord.gg/malorty", icon: "discord" },
     { label: "Steam", handle: "Yumekov", url: "https://steamcommunity.com/id/Yumekov", icon: "steam" }
