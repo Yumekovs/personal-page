@@ -159,6 +159,12 @@ h1 {
   color: var(--muted);
   text-transform: uppercase;
 }
+.updated {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10.5px;
+  color: #6a6885;
+  white-space: nowrap;
+}
 .live i {
   width: 6px; height: 6px;
   border-radius: 50%;

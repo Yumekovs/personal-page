@@ -83,9 +83,10 @@
     }
 
     try {
-      const res = await fetch(`https://api.lanyard.rest/v1/users/${encodeURIComponent(cfg.discordId)}`, {
-        cache: "no-store"
-      });
+      const res = await fetch(
+        `https://api.lanyard.rest/v1/users/${encodeURIComponent(cfg.discordId)}?_=${Date.now()}`,
+        { cache: "no-store" }
+      );
       const json = await res.json();
       if (!json.success) {
         const err = new Error(json.error?.message || "Lanyard error");
@@ -162,7 +163,10 @@
     }
 
     try {
-      const res = await fetch(`/api/steam?steamid=${encodeURIComponent(cfg.steamId)}`);
+      const res = await fetch(
+        `/api/steam?steamid=${encodeURIComponent(cfg.steamId)}&_=${Date.now()}`,
+        { cache: "no-store" }
+      );
       const json = await res.json();
       if (!json.ok) throw new Error(json.error || "steam error");
 
@@ -204,13 +208,33 @@
   }
 
   /* ---------- запуск ---------- */
-  renderStatic();
-  loadDiscord();
-  loadSteam();
+  const stamp = $("updated-at");
+  const markUpdated = () => {
+    if (stamp) stamp.textContent = "обновлено " + new Date().toLocaleTimeString("ru-RU");
+  };
 
-  // автообновление статусов раз в минуту
-  setInterval(() => {
-    loadDiscord();
-    loadSteam();
-  }, 60_000);
+  let busy = false;
+  async function refreshAll(force) {
+    if (busy && !force) return;
+    busy = true;
+    try {
+      await Promise.allSettled([loadDiscord(), loadSteam()]);
+      markUpdated();
+    } finally {
+      busy = false;
+    }
+  }
+
+  renderStatic();
+  refreshAll(true);
+
+  // автообновление статусов каждые 20 секунд
+  setInterval(() => refreshAll(false), 20_000);
+
+  // и сразу при возврате на вкладку / восстановлении сети
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) refreshAll(false);
+  });
+  window.addEventListener("focus", () => refreshAll(false));
+  window.addEventListener("online", () => refreshAll(false));
 })();

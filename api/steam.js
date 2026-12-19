@@ -22,7 +22,8 @@ const STATE_LABELS = {
 function send(res, status, payload) {
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
-  res.setHeader("Cache-Control", "s-maxage=30, stale-while-revalidate=60");
+  // не кэшируем: статус должен быть свежим при каждом запросе
+  res.setHeader("Cache-Control", "no-store, max-age=0");
   res.end(JSON.stringify(payload));
 }
 
