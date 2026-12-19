@@ -5,8 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://yumekov.xyz"><strong>yumekov.xyz</strong></a>
-  <span style="margin: 0 12px; color: #666;">•</span>
+  <a href="https://yumekov.xyz"><img src="https://img.shields.io/badge/LIVE-YUMEKOV.XYZ-6c5ce7?style=for-the-badge" alt="Live"></a>
   <a href="https://github.com/Yumekovs/personal-page"><img src="https://img.shields.io/badge/GitHub-Yumekovs%2Fpersonal--page-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Repo"></a>
   <img src="https://img.shields.io/badge/Static%20Site-HTML%2FCSS%2FJS-f06529?style=for-the-badge&logo=html5&logoColor=white" alt="Static Site">
   <img src="https://img.shields.io/badge/Deploy-Vercel-000?style=for-the-badge&logo=vercel&logoColor=white" alt="Deploy on Vercel">
