@@ -20,8 +20,8 @@ build/
 .env.test.local
 .env.production.local
 
-# Локальная конфигурация с ID (не коммитить!)
-assets/config.js
+# Локальная конфигурация с ID — теперь коммитится в репозиторий
+# assets/config.js
 
 # IDE / Editor
 .vscode/
