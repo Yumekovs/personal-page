@@ -30,7 +30,7 @@ window.SITE_CONFIG = {
   links: [
     { label: "GitHub", handle: "@Yumekovs", url: "https://github.com/Yumekovs", icon: "github" },
     { label: "Telegram", handle: "@Yumekovs", url: "https://t.me/Yumekovs", icon: "telegram" },
-    { label: "Discord", handle: "@rohimovmark", url: "https://discord.gg/malorty", icon: "discord" },
+    { label: "Discord", handle: "@yumekovs", url: "https://discord.com/users/1392439274368143401", icon: "discord" },
     { label: "Steam", handle: "Yumekov", url: "https://steamcommunity.com/id/Yumekov", icon: "steam" }
   ]
 };
