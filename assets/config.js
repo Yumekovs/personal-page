@@ -29,7 +29,7 @@ window.SITE_CONFIG = {
   // ---- GitHub (публичная статистика на карточке) ----
   githubUser: "Yumekovs",
   // запасные цифры, если GitHub API временно недоступен (лимит 60 запросов/час без токена)
-  githubFallback: { repos: 9, followers: 0 },
+  githubFallback: { repos: 8, followers: 0 },
 
   // ---- Оформление по сезону ----
   // "auto" — само меняется по месяцу: зима = гирлянда, снег, кот-электрик;
