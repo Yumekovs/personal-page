@@ -48,12 +48,19 @@ window.SITE_CONFIG = {
   backgroundPhoto: "assets/bg/rain-city.webp",
 
   // ---- Музыкальный плеер (внизу слева) ----
-  // Spotify: вставь ссылку на ПУБЛИЧНЫЙ плейлист/альбом/трек (open.spotify.com/... или
-  // spotify:playlist:...) — плеер покажет официальный embed Spotify. Ключи не нужны.
-  // Если строка пустая — играет локальный список tracks ниже.
+  // Сейчас играет локальный плейлист tracks (с автозапуском и громкостью).
+  // Spotify-embed нельзя ни запустить автоматически, ни изменить громкость (ограничение Spotify),
+  // поэтому ссылка на плейлист Spotify просто показывается кнопкой в плеере.
+  // Чтобы вернуть embed: впиши ссылку в spotifyPlaylist (пустая строка = embed выключен).
   music: {
-    spotifyPlaylist: "https://open.spotify.com/playlist/1xaDzu8lf0k36a9Y7VKC72",
-    // Локальный плейлист (запасной вариант): Kevin MacLeod, CC BY 4.0 (см. README «Музыка»).
+    spotifyPlaylist: "",
+    spotifyLink: "https://open.spotify.com/playlist/1xaDzu8lf0k36a9Y7VKC72",
+    // Автозапуск при загрузке страницы. Браузер может разрешить звук только после первого
+    // клика/нажатия клавиши — тогда музыка начнётся сразу после первого взаимодействия.
+    autoPlay: true,
+    // Громкость по умолчанию, 0–1 (50% = 0.5). Пользователь меняет слайдером, выбор запоминается.
+    volume: 0.5,
+    // Локальный плейлист: Kevin MacLeod, CC BY 4.0 (см. README «Музыка»).
     tracks: [
       { title: "Floating Cities", artist: "Kevin MacLeod", src: "assets/music/floating-cities.mp3" },
       { title: "Late Night Radio", artist: "Kevin MacLeod", src: "assets/music/late-night-radio.mp3" },

@@ -1489,6 +1489,12 @@
   function initPlayer() {
     const el = $("player");
     if (!el) return;
+    // кнопка-ссылка на Spotify в шапке плеера (если задана в конфиге)
+    const spotifyLink = $("player-spotify-link");
+    if (spotifyLink && cfg.music?.spotifyLink) {
+      spotifyLink.href = String(cfg.music.spotifyLink);
+      spotifyLink.hidden = false;
+    }
     // 1) Spotify-плейлист из конфига → официальный embed (без ключей и API)
     const spotifyUrl = parseSpotifyEmbed(cfg.music?.spotifyPlaylist);
     const spotifyEl = $("player-spotify");
@@ -1540,6 +1546,34 @@
     const curEl = $("player-cur");
     const durEl = $("player-dur");
     if (!audio || !titleEl || !stateEl || !toggle || !range) return;
+
+    // громкость: сохранённый выбор → конфиг (по умолчанию 0.5)
+    const volEl = $("player-volume");
+    const volValEl = $("player-vol-val");
+    let storedVol = NaN;
+    try {
+      const raw = localStorage.getItem("player-volume");
+      if (raw !== null) storedVol = Number(raw);
+    } catch { /* localStorage может быть недоступен */ }
+    const cfgVol = typeof cfg.music?.volume === "number" ? cfg.music.volume : 0.5;
+    audio.volume = Number.isFinite(storedVol) && storedVol >= 0 && storedVol <= 100
+      ? storedVol / 100
+      : Math.min(1, Math.max(0, cfgVol));
+    if (volEl) {
+      const paintVol = () => {
+        const p = Math.round(audio.volume * 100);
+        volEl.value = String(p);
+        volEl.style.setProperty("--p", p + "%");
+        if (volValEl) volValEl.textContent = p + "%";
+      };
+      paintVol();
+      volEl.addEventListener("input", () => {
+        audio.volume = Math.min(1, Math.max(0, (Number(volEl.value) || 0) / 100));
+        volEl.style.setProperty("--p", volEl.value + "%");
+        if (volValEl) volValEl.textContent = volEl.value + "%";
+        try { localStorage.setItem("player-volume", volEl.value); } catch { /* игнорируем */ }
+      });
+    }
 
     const fmt = (s) => {
       if (!isFinite(s) || s < 0) s = 0;
@@ -1628,6 +1662,26 @@
     range.addEventListener("pointerup", endSeek);
 
     load(0, false);
+
+    // автозапуск: пробуем сразу; если браузер запретил звук без жеста — стартуем
+    // при первом клике/нажатии клавиши вне плеера (policy autoplay браузеров).
+    // Жесты по самому плееру пропускаем — им обрабатывают кнопки плеера,
+    // иначе play() из fallback конфликтует с паузой в обработчике кнопки.
+    if (cfg.music?.autoPlay !== false) {
+      const stop = () => {
+        window.removeEventListener("pointerdown", resume);
+        window.removeEventListener("keydown", resume);
+      };
+      const resume = (ev) => {
+        if (ev && ev.target && el.contains(ev.target)) return;
+        stop();
+        audio.play().catch(() => setPlayingUI(false));
+      };
+      audio.play().then(stop).catch(() => {
+        window.addEventListener("pointerdown", resume);
+        window.addEventListener("keydown", resume);
+      });
+    }
   }
 
   const season = detectSeason();

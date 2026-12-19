@@ -292,6 +292,30 @@ html[data-bg="photo"] .aurora { display: none; }
   color: rgba(237, 238, 245, 0.55);
   font-variant-numeric: tabular-nums;
 }
+.player__ext {
+  display: inline-grid;
+  place-items: center;
+  width: 20px; height: 20px;
+  border-radius: 6px;
+  background: rgba(30, 215, 96, 0.12);
+  color: #1ed760;
+  transition: background 0.2s;
+}
+.player__ext:hover { background: rgba(30, 215, 96, 0.28); }
+.player__ext:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.player__ext[hidden] { display: none; }
+.player__ext svg { width: 12px; height: 12px; fill: currentColor; }
+.player__volume { display: flex; align-items: center; gap: 8px; }
+.player__vol-ico { width: 14px; height: 14px; flex: 0 0 auto; fill: rgba(237, 238, 245, 0.6); }
+.player__volume .player__range { flex: 1 1 auto; min-width: 0; }
+.player__vol-val {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: rgba(237, 238, 245, 0.55);
+  font-variant-numeric: tabular-nums;
+  min-width: 32px;
+  text-align: right;
+}
 html[data-player="1"] .wrap { padding-bottom: 178px; }
 html[data-player="1"][data-player-kind="spotify"] .wrap { padding-bottom: 442px; }
 @media (max-width: 620px) {
