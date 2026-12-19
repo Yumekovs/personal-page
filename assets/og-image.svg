@@ -45,6 +45,6 @@
   </g>
 
   <!-- Bottom info -->
-  <text x="600" y="560" font-family="system-ui, sans-serif" font-size="16" fill="#5a5a7a" text-anchor="middle">yumekovs.vercel.app  •  github.com/Yumekovs/personal-page</text>
+  <text x="600" y="560" font-family="system-ui, sans-serif" font-size="16" fill="#5a5a7a" text-anchor="middle">yumekov.xyz  •  github.com/Yumekovs/personal-page</text>
   <text x="600" y="585" font-family="system-ui, sans-serif" font-size="13" fill="#4a4a6a" text-anchor="middle">MIT License  •  Vanilla JS  •  Deployed on Vercel</text>
 </svg>

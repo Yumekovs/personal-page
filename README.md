@@ -5,7 +5,8 @@
 </p>
 
 <p align="center">
-  <a href="https://yumekovs.vercel.app"><img src="https://img.shields.io/badge/Live%20Demo-yumekovs.vercel.app-7c5cff?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Demo"></a>
+  <a href="https://yumekov.xyz"><strong>yumekov.xyz</strong></a>
+  <span style="margin: 0 12px; color: #666;">•</span>
   <a href="https://github.com/Yumekovs/personal-page"><img src="https://img.shields.io/badge/GitHub-Yumekovs%2Fpersonal--page-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Repo"></a>
   <img src="https://img.shields.io/badge/Static%20Site-HTML%2FCSS%2FJS-f06529?style=for-the-badge&logo=html5&logoColor=white" alt="Static Site">
   <img src="https://img.shields.io/badge/Deploy-Vercel-000?style=for-the-badge&logo=vercel&logoColor=white" alt="Deploy on Vercel">
@@ -209,7 +210,7 @@ npx prettier --write .   # если стоит prettier
 
 ## 🔗 Полезные ссылки
 
-- **Live:** https://yumekovs.vercel.app
+- **Live:** [yumekov.xyz](https://yumekov.xyz)
 - **Lanyard (Discord API):** https://github.com/Phineas/lanyard
 - **Steam Web API:** https://steamcommunity.com/dev/apikey
 - **SteamID Finder:** https://steamid.io
