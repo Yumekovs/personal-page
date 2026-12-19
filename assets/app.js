@@ -1473,6 +1473,25 @@
     document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
   }
 
+  // ---- присутствие в стиле Discord: сколько времени на странице ----
+  function initPresence() {
+    const el = $("presence-time");
+    if (!el) return;
+    const started = Date.now();
+    const pad = (n) => String(n).padStart(2, "0");
+    function tick() {
+      let s = Math.max(0, Math.floor((Date.now() - started) / 1000));
+      const h = Math.floor(s / 3600);
+      s -= h * 3600;
+      const m = Math.floor(s / 60);
+      s -= m * 60;
+      // как в Discord: "4:32", а после часа — "1:02:03"
+      el.textContent = h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+    }
+    tick();
+    setInterval(tick, 1000);
+  }
+
   // ---- музыкальный плеер: Spotify (music.spotifyPlaylist) или локальные треки (music.tracks) ----
   // Ссылка на публичный плейлист/альбом/трек или spotify:URI → URL для официального embed.
   function parseSpotifyEmbed(input) {
@@ -1692,6 +1711,7 @@
 
   const season = detectSeason();
   initClock();
+  initPresence();
   initPlayer();
   document.documentElement.dataset.season = season;
   let bg = detectBg();
