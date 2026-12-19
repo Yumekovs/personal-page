@@ -55,7 +55,7 @@
 
     $("links").innerHTML = (cfg.links || [])
       .map(
-        (l) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">
+        (l) => `<a class="link link--${esc(l.icon || "link")}" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">
           <span class="link__icon">${ICONS[l.icon] || ICONS.link}</span>
           <span class="link__text">
             <span class="link__label">${esc(l.label)}</span>
@@ -353,4 +353,248 @@
   });
   window.addEventListener("focus", () => refreshAll(false));
   window.addEventListener("online", () => refreshAll(false));
+
+  /* ---------- сезонное оформление ---------- */
+  const SEASONS = ["winter", "spring", "summer", "autumn"];
+  const REDUCED =
+    window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function detectSeason() {
+    const fromCfg = String(cfg.season || "auto").toLowerCase();
+    if (SEASONS.includes(fromCfg)) return fromCfg;
+    const qp = new URLSearchParams(location.search).get("season");
+    if (SEASONS.includes(qp)) return qp;
+    const m = new Date().getMonth(); // 0..11
+    if (m === 11 || m <= 1) return "winter"; // дек–фев
+    if (m <= 4) return "spring";             // мар–май
+    if (m <= 7) return "summer";             // июн–авг
+    return "autumn";                         // сен–ноя
+  }
+
+  /* ---------- зима: гирлянда, перегорающие лампочки и кот-электрик ---------- */
+  function initGarland() {
+    const W = 1200;
+    const box = document.createElement("div");
+    box.className = "garland";
+    box.setAttribute("aria-hidden", "true");
+    box.innerHTML =
+      `<svg class="garland__wire" viewBox="0 0 ${W} 70" preserveAspectRatio="none">` +
+      `<path></path></svg>`;
+    document.body.appendChild(box);
+
+    const path = box.querySelector("path");
+    const swags = 8;
+    const seg = W / swags;
+    let d = "M 0 10";
+    for (let i = 0; i < swags; i++) {
+      const x0 = i * seg;
+      d += ` Q ${(x0 + seg / 2).toFixed(1)} 58 ${(x0 + seg).toFixed(1)} 10`;
+    }
+    path.setAttribute("d", d);
+
+    const L = path.getTotalLength();
+    if (!L) return;
+
+    const COLORS = [
+      ["#ff5c6c", "rgba(255, 92, 108, 0.55)"],
+      ["#ffd166", "rgba(255, 209, 102, 0.55)"],
+      ["#3ddc84", "rgba(61, 220, 132, 0.5)"],
+      ["#2ee6f6", "rgba(46, 230, 246, 0.5)"],
+      ["#f472b6", "rgba(244, 114, 182, 0.5)"],
+      ["#a78bfa", "rgba(167, 139, 250, 0.55)"]
+    ];
+
+    const bulbs = [];
+    const N = 16;
+    for (let i = 0; i < N; i++) {
+      const t = (i + 0.5) / N;
+      const pt = path.getPointAtLength(t * L);
+      const el = document.createElement("span");
+      el.className = "garland__bulb";
+      el.style.left = ((pt.x / W) * 100).toFixed(3) + "%";
+      el.style.top = (pt.y + 2).toFixed(1) + "px";
+      const col = COLORS[i % COLORS.length];
+      el.style.setProperty("--c", col[0]);
+      el.style.setProperty("--c-soft", col[1]);
+      el.style.setProperty("--d", (-i * 0.37).toFixed(2) + "s");
+      box.appendChild(el);
+      bulbs.push({ el, t, broken: false });
+    }
+
+    const cat = document.createElement("div");
+    cat.className = "garland__cat is-idle";
+    cat.textContent = "🐈";
+    box.appendChild(cat);
+
+    const pointAt = (t) => path.getPointAtLength(Math.max(0, Math.min(1, t)) * L);
+    const placeCat = (t, dir) => {
+      const p = pointAt(t);
+      cat.style.left = ((p.x / W) * 100).toFixed(3) + "%";
+      cat.style.top = p.y.toFixed(1) + "px";
+      // эмодзи-кот смотрит влево → при движении вправо отражаем
+      cat.style.setProperty("--flip", dir > 0 ? "-1" : "1");
+    };
+
+    let ct = 0.06;
+    let dir = 1;
+    placeCat(ct, dir);
+
+    if (REDUCED) return; // при уменьшенном движении лампочки просто горят
+
+    const spark = (t) => {
+      const p = pointAt(t);
+      const s = document.createElement("span");
+      s.className = "garland__spark";
+      s.textContent = "✨";
+      s.style.left = ((p.x / W) * 100).toFixed(3) + "%";
+      s.style.top = p.y.toFixed(1) + "px";
+      box.appendChild(s);
+      setTimeout(() => s.remove(), 950);
+    };
+
+    let nextBreak = performance.now() + 2400;
+    let fixUntil = 0;
+    let last = performance.now();
+
+    function frame(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+
+      // 1) иногда перегорает случайная лампочка (максимум 2 сразу)
+      if (now >= nextBreak) {
+        const brokenCount = bulbs.filter((b) => b.broken).length;
+        if (brokenCount < 2) {
+          const lit = bulbs.filter((b) => !b.broken);
+          if (lit.length) {
+            const b = lit[Math.floor(Math.random() * lit.length)];
+            b.broken = true;
+            b.el.classList.remove("is-fixed");
+            b.el.classList.add("is-broken");
+          }
+        }
+        nextBreak = now + 4200 + Math.random() * 4500;
+      }
+
+      // 2) кот бежит к ближайшей перегоревшей и чинит её
+      if (now >= fixUntil) {
+        let target = null;
+        for (const b of bulbs) {
+          if (!b.broken) continue;
+          if (!target || Math.abs(b.t - ct) < Math.abs(target.t - ct)) target = b;
+        }
+        if (target) {
+          const diff = target.t - ct;
+          const step = 0.11 * dt;
+          if (Math.abs(diff) <= step + 0.004) {
+            ct = target.t;
+            target.broken = false;
+            target.el.classList.remove("is-broken");
+            target.el.classList.add("is-fixed");
+            setTimeout(() => target.el.classList.remove("is-fixed"), 700);
+            spark(target.t);
+            fixUntil = now + 900;
+            cat.classList.add("is-idle");
+            cat.classList.remove("is-moving");
+          } else {
+            dir = diff > 0 ? 1 : -1;
+            ct += step * dir;
+            cat.classList.add("is-moving");
+            cat.classList.remove("is-idle");
+          }
+        } else {
+          cat.classList.add("is-idle");
+          cat.classList.remove("is-moving");
+        }
+      }
+      placeCat(ct, dir);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- зима: падающий снег ---------- */
+  function initSnow() {
+    const canvas = document.createElement("canvas");
+    canvas.className = "snow";
+    canvas.setAttribute("aria-hidden", "true");
+    document.body.appendChild(canvas);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    let w = 0, h = 0, dpr = 1;
+    const flakes = [];
+    const COUNT = 68;
+
+    const makeFlake = (anywhere) => {
+      const r = 0.9 + Math.random() * 2.1;
+      return {
+        x: Math.random() * w,
+        y: anywhere ? Math.random() * h : -10,
+        r,
+        vy: 0.35 + r * 0.28 + Math.random() * 0.4,
+        vx: (Math.random() - 0.5) * 0.35,
+        phase: Math.random() * Math.PI * 2,
+        amp: 0.3 + Math.random() * 0.8,
+        a: 0.32 + Math.random() * 0.5
+      };
+    };
+
+    const draw = () => {
+      ctx.clearRect(0, 0, w, h);
+      for (const f of flakes) {
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 255, ${f.a})`;
+        ctx.fill();
+      }
+    };
+
+    function resize() {
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (!flakes.length) {
+        for (let i = 0; i < COUNT; i++) flakes.push(makeFlake(true));
+      }
+    }
+
+    resize();
+    window.addEventListener("resize", resize);
+
+    if (REDUCED) {
+      draw();
+      window.addEventListener("resize", draw);
+      return;
+    }
+
+    let last = performance.now();
+    function frame(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const t = now / 1000;
+      for (const f of flakes) {
+        f.y += f.vy * dt * 60;
+        f.x += (f.vx + Math.sin(t * 0.8 + f.phase) * f.amp * 0.35) * dt * 60;
+        if (f.y > h + 8) {
+          const n = makeFlake(false);
+          Object.assign(f, n, { y: -8, x: Math.random() * w });
+        }
+        if (f.x < -8) f.x = w + 8;
+        else if (f.x > w + 8) f.x = -8;
+      }
+      draw();
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  const season = detectSeason();
+  document.documentElement.dataset.season = season;
+  if (season === "winter") {
+    initGarland();
+    initSnow();
+  }
 })();

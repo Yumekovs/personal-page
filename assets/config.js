@@ -29,6 +29,12 @@ window.SITE_CONFIG = {
   // ---- GitHub (публичная статистика на карточке) ----
   githubUser: "Yumekovs",
 
+  // ---- Оформление по сезону ----
+  // "auto" — само меняется по месяцу: зима = гирлянда, снег, кот-электрик;
+  // весна / лето / осень — свои палитры. Можно указать вручную:
+  // "winter" | "spring" | "summer" | "autumn" или ?season=... в адресе.
+  season: "auto",
+
   // Ссылки: сколько угодно, порядок = порядок на странице
   links: [
     { label: "GitHub", handle: "@Yumekovs", url: "https://github.com/Yumekovs", icon: "github" },
