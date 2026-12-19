@@ -1513,16 +1513,12 @@
     document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
   }
 
-  // ---- единый тик таймера: «на странице» в шапке и время активности в карточке Discord ----
-  function initPresence() {
-    const pageEl = $("presence-time");
-    if (!pageEl) return;
-    const pageStart = Date.now();
+  // ---- тик таймера активности в карточке Discord (#dact-time) ----
+  function initActivityTimer() {
+    const actEl = $("dact-time");
+    if (!actEl || !dactStart) return;
     function tick() {
-      pageEl.textContent = formatElapsed(pageStart);
-      // #dact-time существует, только пока в карточке есть активность
-      const actEl = $("dact-time");
-      if (actEl && dactStart) actEl.textContent = formatElapsed(dactStart);
+      actEl.textContent = formatElapsed(dactStart);
     }
     tick();
     dactTimer = setInterval(tick, 1000);
@@ -1747,7 +1743,7 @@
 
   const season = detectSeason();
   initClock();
-  initPresence();
+  initActivityTimer();
   initPlayer();
   document.documentElement.dataset.season = season;
   let bg = detectBg();
