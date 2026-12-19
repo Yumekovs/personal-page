@@ -15,15 +15,13 @@
     discordStatus: ""
   };
 
-  // данные виджета присутствия (как в Discord): иконка, название, время старта
-  let presenceData = null; // { icon, name, start, status } | null
-
   const ICONS = {
     github: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.8.1-.8.1-.8 1.2.1 1.9 1.3 1.9 1.3 1.1 1.9 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17 4.8 18 5.1 18 5.1c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5Z"/></svg>',
     telegram: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M23.1 3.3 20 20.4c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.4-.1-.6-.6-.2L7.5 12.9 2.7 11.4c-1-.3-1-1 .2-1.5L21.6 2.3c.9-.3 1.7.2 1.5 1Z"/></svg>',
     discord: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.6A19 19 0 0 0 15.6 3l-.3.7c1.7.4 3.2 1 4.5 1.9a15 15 0 0 0-4.4-1.4 15 15 0 0 0-3.2-.1h-.4c-1.1 0-2.3.2-3.4.5A15 15 0 0 0 4.2 5.6c1.4-1 3-1.6 4.7-2L8.6 3a19 19 0 0 0-4.8 1.6C1.5 8.4.8 12.4 1 16.3a19 19 0 0 0 5.7 2.9l.8-1.3c-.7-.3-1.4-.6-2-1l.5-.4a13.5 13.5 0 0 0 11.9 0l.5.4c-.6.4-1.3.7-2 1l.8 1.3a19 19 0 0 0 5.7-2.9c.3-4.5-.6-8.5-2.6-11.7ZM8.4 14.2c-1 0-1.9-.9-1.9-2s.8-2 1.9-2c1 0 1.9.9 1.9 2s-.9 2-1.9 2Zm7.2 0c-1 0-1.9-.9-1.9-2s.8-2 1.9-2c1 0 1.9.9 1.9 2s-.8 2-1.9 2Z"/></svg>',
     steam: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-9.96 9.14l5.36 2.22a2.83 2.83 0 0 1 1.6-.49h.14l2.39-3.46v-.05a3.78 3.78 0 1 1 3.78 3.78h-.09l-3.4 2.43v.12a2.84 2.84 0 0 1-5.62.6L2.6 14.7A10 10 0 1 0 12 2Zm-4.3 15.2-1.23-.51a2.13 2.13 0 0 0 3.9-.65 2.13 2.13 0 0 0-2.8-2.02l1.27.53a1.57 1.57 0 1 1-1.23 2.9l.09-.25Zm7.55-5.03a2.52 2.52 0 1 0 0-5.04 2.52 2.52 0 0 0 0 5.04Zm0-.62a1.9 1.9 0 1 1 0-3.8 1.9 1.9 0 0 1 0 3.8Z"/></svg>',
-    link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>'
+    link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>',
+    gamepad: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.6 7.2C21.1 5.4 19.6 4 17.7 4H6.3C4.4 4 2.9 5.4 2.4 7.2L1 14.6c-.4 2 1.1 3.9 3.2 3.9.9 0 1.8-.4 2.4-1.1L8.5 15h7l1.9 2.4c.6.7 1.5 1.1 2.4 1.1 2.1 0 3.6-1.9 3.2-3.9l-1.4-7.4ZM9 11.5H7.5V13h-1.5v-1.5H4.5v-1.5H6V8.5h1.5V10H9v1.5Zm7.5.5c-.6 0-1.1-.5-1.1-1.1s.5-1.1 1.1-1.1 1.1.5 1.1 1.1-.5 1.1-1.1 1.1Zm2-2.5c-.6 0-1.1-.5-1.1-1.1s.5-1.1 1.1-1.1 1.1.5 1.1 1.1-.5 1.1-1.1 1.1Z"/></svg>'
   };
 
   const DISCORD_LABELS = {
@@ -86,6 +84,8 @@
     if (asset.startsWith("mp:") && appId) {
       return `https://cdn.discordapp.com/app-assets/${appId}/${asset.slice(3)}.png`;
     }
+    // snowflake или неизвестный формат — запасная иконка приложения
+    if (appId) return `https://dcdn.dstn.to/app-icons/${appId}.webp`;
     return "";
   }
 
@@ -100,32 +100,9 @@
     return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
   }
 
-  // виджет присутствия в шапке: аватар + статус-точка, название, время в активности
-  function renderPresence() {
-    const pic = $("presence-pic");
-    const ava = $("presence-ava");
-    const name = $("presence-name");
-    const time = $("presence-time");
-    const box = $("presence");
-    if (!box || !pic || !ava || !name || !time) return;
-    const d = presenceData;
-    if (!d) {
-      ava.hidden = true;
-      pic.removeAttribute("src");
-      name.textContent = "Discord";
-      time.textContent = "";
-      box.removeAttribute("data-status");
-      box.title = "Статус Discord";
-      return;
-    }
-    ava.hidden = !d.icon;
-    if (d.icon) pic.src = d.icon;
-    else pic.removeAttribute("src");
-    box.dataset.status = d.status || "";
-    name.textContent = d.name;
-    time.textContent = d.start ? formatElapsed(d.start) : "";
-    box.title = d.start ? `В «${d.name}» уже ${time.textContent}` : d.name;
-  }
+  // время текущей активности в карточке Discord и единый тик таймера
+  let dactStart = 0;
+  let dactTimer = 0;
 
   async function loadDiscord() {
     const card = $("discord-card");
@@ -136,8 +113,6 @@
       setStatus(st, "offline", "не настроен");
       body.innerHTML = `<p class="muted">Укажи <code>discordId</code> в <code>assets/config.js</code>, чтобы видеть живой статус.</p>`;
       card.removeAttribute("aria-busy");
-      presenceData = null;
-      renderPresence();
       return;
     }
 
@@ -166,18 +141,6 @@
       const activity = activities.find((a) => a.type !== 4); // всё, кроме custom status
       const playing = activities.find((a) => a.type === 0);  // «играет в …»
       const spotify = d.listening_to_spotify ? d.spotify : null;
-
-      // виджет присутствия: активность → иконка, название, время старта;
-      // если активности нет — аватар и статус (как в Discord)
-      presenceData = activity
-        ? {
-            icon: activityIconURL(activity) || avatar,
-            name: activity.name,
-            start: activity.timestamps?.start || activity.created_at || null,
-            status
-          }
-        : { icon: avatar, name: DISCORD_LABELS[status] || status, start: null, status };
-      renderPresence();
 
       // игра из Discord → для карточки Steam
       const prevGame = state.discordGame;
@@ -209,10 +172,23 @@
           <div class="bar"><span style="width:${pct.toFixed(1)}%"></span></div>
         </div>`;
       } else if (activity) {
-        html += `<div class="line"><span class="line__key">${esc(activity.name)}</span>
-          <span class="line__val">${esc(activity.details || activity.state || "активность")}</span></div>`;
-      } else {
-        html += `<p class="small">${status === "offline" ? "Сейчас офлайн." : "Ничем не занят."}</p>`;
+        const appId = activity.application_id || activity.applicationId || "";
+        const icon = activityIconURL(activity);
+        const sub = [activity.details, activity.state].filter(Boolean).join(" · ");
+        dactStart = activity.timestamps?.start || activity.created_at || Date.now();
+        html += `<div class="dact">
+          <div class="dact__label">Играет в</div>
+          <div class="dact__row">
+            <span class="dact__icon" data-app="${esc(appId)}">${
+              icon ? `<img src="${esc(icon)}" alt="" loading="lazy" />` : ""
+            }</span>
+            <span class="dact__info">
+              <span class="dact__name">${esc(activity.name)}</span>
+              ${sub ? `<span class="dact__sub">${esc(sub)}</span>` : ""}
+              <span class="dact__timer">${ICONS.gamepad}<b id="dact-time">${formatElapsed(dactStart)}</b></span>
+            </span>
+          </div>
+        </div>`;
       }
 
       body.innerHTML = html;
@@ -220,8 +196,6 @@
       state.discordOk = false;
       state.discordGame = "";
       state.discordStatus = "";
-      presenceData = null;
-      renderPresence();
       renderSteam();
       setStatus(st, "offline", "нет данных");
       const msg =
@@ -1543,14 +1517,19 @@
     document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
   }
 
-  // ---- виджет присутствия: данные приходят из loadDiscord(), здесь только отрисовка и тик таймера ----
+  // ---- единый тик таймера: «на странице» в шапке и время активности в карточке Discord ----
   function initPresence() {
-    if (!$("presence")) return;
-    renderPresence();
-    // время в активности обновляется каждую секунду, как таймер в Discord
-    setInterval(() => {
-      if (presenceData && presenceData.start) renderPresence();
-    }, 1000);
+    const pageEl = $("presence-time");
+    if (!pageEl) return;
+    const pageStart = Date.now();
+    function tick() {
+      pageEl.textContent = formatElapsed(pageStart);
+      // #dact-time существует, только пока в карточке есть активность
+      const actEl = $("dact-time");
+      if (actEl && dactStart) actEl.textContent = formatElapsed(dactStart);
+    }
+    tick();
+    dactTimer = setInterval(tick, 1000);
   }
 
   // ---- музыкальный плеер: Spotify (music.spotifyPlaylist) или локальные треки (music.tracks) ----
