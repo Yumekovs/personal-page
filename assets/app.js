@@ -10,6 +10,7 @@
     steam: null,        // player из /api/steam
     steamLoading: true,
     steamError: null,
+    discordOk: false,   // Discord ответил успешно → игры берём только оттуда
     discordGame: "",    // название игры из активности Discord
     discordStatus: ""
   };
@@ -112,6 +113,7 @@
 
       // игра из Discord → для карточки Steam
       const prevGame = state.discordGame;
+      state.discordOk = true;
       state.discordStatus = status;
       state.discordGame = playing?.name || "";
       if (prevGame !== state.discordGame) renderSteam();
@@ -147,6 +149,7 @@
 
       body.innerHTML = html;
     } catch (e) {
+      state.discordOk = false;
       state.discordGame = "";
       state.discordStatus = "";
       renderSteam();
@@ -178,7 +181,8 @@
     }
 
     const p = state.steam;
-    const game = state.discordGame || p?.game || "";
+    const useDiscord = state.discordOk && !!cfg.discordId;
+    const game = useDiscord ? state.discordGame : (p?.game || "");
     const inGame = !!game;
 
     if (!p && !inGame) {
@@ -195,14 +199,18 @@
 
     const online = inGame || p?.state === 1;
     const discordOnline = state.discordStatus && state.discordStatus !== "offline";
-    const statusText = inGame ? "в игре" : p?.stateLabel || (discordOnline ? "в сети" : "не в сети");
+    let statusText;
+    if (inGame) statusText = "в игре";
+    else if (p?.state === 1) statusText = p.stateLabel || "в сети";
+    else if (discordOnline) statusText = "в сети";
+    else statusText = p?.stateLabel || "не в сети";
     setStatus(st, online || discordOnline ? "online" : "offline", statusText);
 
     const avatar = p?.avatar || "";
     const name = p?.name || "Steam";
     const sub = inGame
-      ? (state.discordGame ? "в игре · Discord" : "в игре · Steam")
-      : (p?.stateLabel || "");
+      ? (useDiscord ? "в игре · Discord" : "в игре · Steam")
+      : (p?.state === 1 ? p.stateLabel : discordOnline ? "в сети · Discord" : p?.stateLabel || "");
 
     let html = `<div class="who">
       ${avatar ? `<img class="who__pic" src="${esc(avatar)}" alt="" loading="lazy" />` : ""}
