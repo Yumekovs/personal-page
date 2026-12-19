@@ -316,7 +316,7 @@ html[data-bg="photo"] .aurora { display: none; }
   min-width: 32px;
   text-align: right;
 }
-html[data-player="1"] .wrap { padding-bottom: 178px; }
+html[data-player="1"] .wrap { padding-bottom: 210px; }
 html[data-player="1"][data-player-kind="spotify"] .wrap { padding-bottom: 442px; }
 @media (max-width: 620px) {
   .player { left: 12px; right: 12px; bottom: 12px; width: auto; padding: 11px 13px 10px; border-radius: 16px; }
