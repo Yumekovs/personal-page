@@ -12,7 +12,7 @@ window.SITE_CONFIG = {
 
   // Аватар: ссылка на картинку или "" (тогда будут инициалы).
   // Можно положить файл в assets/avatar.png и указать "assets/avatar.png".
-  avatar: "",
+  avatar: "assets/avatar.jpg",
 
   // ---- Discord (живой статус) ----
   // 1) Зайди на сервер https://discord.gg/lanyard (обязательно, иначе статус не читается)
