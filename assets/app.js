@@ -15,6 +15,9 @@
     discordStatus: ""
   };
 
+  // данные виджета присутствия (как в Discord): иконка, название, время старта
+  let presenceData = null; // { icon, name, start, status } | null
+
   const ICONS = {
     github: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.8.1-.8.1-.8 1.2.1 1.9 1.3 1.9 1.3 1.1 1.9 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17 4.8 18 5.1 18 5.1c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5Z"/></svg>',
     telegram: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M23.1 3.3 20 20.4c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.4-.1-.6-.6-.2L7.5 12.9 2.7 11.4c-1-.3-1-1 .2-1.5L21.6 2.3c.9-.3 1.7.2 1.5 1Z"/></svg>',
@@ -73,6 +76,57 @@
   }
 
   /* ---------- Discord через Lanyard ---------- */
+
+  // иконка активности: ассет приложения Discord, если Lanyard его отдаёт
+  function activityIconURL(act) {
+    const asset = act?.assets?.largeImage || act?.assets?.large_image;
+    if (!asset || asset.startsWith("spotify:")) return "";
+    if (/^https?:\/\//i.test(asset)) return asset;
+    const appId = act?.applicationId || act?.application_id;
+    if (asset.startsWith("mp:") && appId) {
+      return `https://cdn.discordapp.com/app-assets/${appId}/${asset.slice(3)}.png`;
+    }
+    return "";
+  }
+
+  // «1:02:03» после часа, иначе «4:32» — как в таймере Discord
+  function formatElapsed(startMs) {
+    const pad = (n) => String(n).padStart(2, "0");
+    let s = Math.max(0, Math.floor((Date.now() - startMs) / 1000));
+    const h = Math.floor(s / 3600);
+    s -= h * 3600;
+    const m = Math.floor(s / 60);
+    s -= m * 60;
+    return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+  }
+
+  // виджет присутствия в шапке: аватар + статус-точка, название, время в активности
+  function renderPresence() {
+    const pic = $("presence-pic");
+    const ava = $("presence-ava");
+    const name = $("presence-name");
+    const time = $("presence-time");
+    const box = $("presence");
+    if (!box || !pic || !ava || !name || !time) return;
+    const d = presenceData;
+    if (!d) {
+      ava.hidden = true;
+      pic.removeAttribute("src");
+      name.textContent = "Discord";
+      time.textContent = "";
+      box.removeAttribute("data-status");
+      box.title = "Статус Discord";
+      return;
+    }
+    ava.hidden = !d.icon;
+    if (d.icon) pic.src = d.icon;
+    else pic.removeAttribute("src");
+    box.dataset.status = d.status || "";
+    name.textContent = d.name;
+    time.textContent = d.start ? formatElapsed(d.start) : "";
+    box.title = d.start ? `В «${d.name}» уже ${time.textContent}` : d.name;
+  }
+
   async function loadDiscord() {
     const card = $("discord-card");
     const body = $("discord-body");
@@ -82,6 +136,8 @@
       setStatus(st, "offline", "не настроен");
       body.innerHTML = `<p class="muted">Укажи <code>discordId</code> в <code>assets/config.js</code>, чтобы видеть живой статус.</p>`;
       card.removeAttribute("aria-busy");
+      presenceData = null;
+      renderPresence();
       return;
     }
 
@@ -110,6 +166,18 @@
       const activity = activities.find((a) => a.type !== 4); // всё, кроме custom status
       const playing = activities.find((a) => a.type === 0);  // «играет в …»
       const spotify = d.listening_to_spotify ? d.spotify : null;
+
+      // виджет присутствия: активность → иконка, название, время старта;
+      // если активности нет — аватар и статус (как в Discord)
+      presenceData = activity
+        ? {
+            icon: activityIconURL(activity) || avatar,
+            name: activity.name,
+            start: activity.timestamps?.start || activity.created_at || null,
+            status
+          }
+        : { icon: avatar, name: DISCORD_LABELS[status] || status, start: null, status };
+      renderPresence();
 
       // игра из Discord → для карточки Steam
       const prevGame = state.discordGame;
@@ -152,6 +220,8 @@
       state.discordOk = false;
       state.discordGame = "";
       state.discordStatus = "";
+      presenceData = null;
+      renderPresence();
       renderSteam();
       setStatus(st, "offline", "нет данных");
       const msg =
@@ -1473,23 +1543,14 @@
     document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
   }
 
-  // ---- присутствие в стиле Discord: сколько времени на странице ----
+  // ---- виджет присутствия: данные приходят из loadDiscord(), здесь только отрисовка и тик таймера ----
   function initPresence() {
-    const el = $("presence-time");
-    if (!el) return;
-    const started = Date.now();
-    const pad = (n) => String(n).padStart(2, "0");
-    function tick() {
-      let s = Math.max(0, Math.floor((Date.now() - started) / 1000));
-      const h = Math.floor(s / 3600);
-      s -= h * 3600;
-      const m = Math.floor(s / 60);
-      s -= m * 60;
-      // как в Discord: "4:32", а после часа — "1:02:03"
-      el.textContent = h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
-    }
-    tick();
-    setInterval(tick, 1000);
+    if (!$("presence")) return;
+    renderPresence();
+    // время в активности обновляется каждую секунду, как таймер в Discord
+    setInterval(() => {
+      if (presenceData && presenceData.start) renderPresence();
+    }, 1000);
   }
 
   // ---- музыкальный плеер: Spotify (music.spotifyPlaylist) или локальные треки (music.tracks) ----
