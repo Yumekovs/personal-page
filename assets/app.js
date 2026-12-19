@@ -1,9 +1,18 @@
-/* Логика страницы: рендер конфига + живой статус Discord (Lanyard) и Steam (своя /api/steam). */
+/* Логика страницы: рендер конфига + живой статус Discord (Lanyard) и Steam (своя /api/steam).
+   Текущая игра берётся из Discord-активности (Lanyard), Steam — запасной источник. */
 (() => {
   "use strict";
 
   const cfg = window.SITE_CONFIG || {};
   const $ = (id) => document.getElementById(id);
+
+  const state = {
+    steam: null,        // player из /api/steam
+    steamLoading: true,
+    steamError: null,
+    discordGame: "",    // название игры из активности Discord
+    discordStatus: ""
+  };
 
   const ICONS = {
     github: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.8.1-.8.1-.8 1.2.1 1.9 1.3 1.9 1.3 1.1 1.9 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17 4.8 18 5.1 18 5.1c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5Z"/></svg>',
@@ -62,13 +71,6 @@
     el.innerHTML = `<i></i><span>${esc(text)}</span>`;
   }
 
-  const fmtMinutes = (m) => {
-    if (!m) return "0 ч";
-    const h = Math.floor(m / 60);
-    const mm = m % 60;
-    return h ? `${h} ч ${mm} мин` : `${mm} мин`;
-  };
-
   /* ---------- Discord через Lanyard ---------- */
   async function loadDiscord() {
     const card = $("discord-card");
@@ -103,8 +105,16 @@
         ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.${user.avatar.startsWith("a_") ? "gif" : "png"}?size=128`
         : `https://cdn.discordapp.com/embed/avatars/0.png`;
 
-      const activity = (d.activities || []).find((a) => a.type !== 4);
+      const activities = d.activities || [];
+      const activity = activities.find((a) => a.type !== 4); // всё, кроме custom status
+      const playing = activities.find((a) => a.type === 0);  // «играет в …»
       const spotify = d.listening_to_spotify ? d.spotify : null;
+
+      // игра из Discord → для карточки Steam
+      const prevGame = state.discordGame;
+      state.discordStatus = status;
+      state.discordGame = playing?.name || "";
+      if (prevGame !== state.discordGame) renderSteam();
 
       let html = `<div class="who">
         <img class="who__pic" src="${esc(avatar)}" alt="" loading="lazy" />
@@ -137,6 +147,9 @@
 
       body.innerHTML = html;
     } catch (e) {
+      state.discordGame = "";
+      state.discordStatus = "";
+      renderSteam();
       setStatus(st, "offline", "нет данных");
       const msg =
         e.code === "user_not_monitored"
@@ -149,8 +162,10 @@
     }
   }
 
-  /* ---------- Steam через /api/steam ---------- */
-  async function loadSteam() {
+  /* ---------- Steam-карточка ----------
+     Игра: приоритет у Discord-активности, иначе Steam.
+     Статус/часы/профиль: /api/steam. */
+  function renderSteam() {
     const card = $("steam-card");
     const body = $("steam-body");
     const st = $("steam-status");
@@ -162,6 +177,64 @@
       return;
     }
 
+    const p = state.steam;
+    const game = state.discordGame || p?.game || "";
+    const inGame = !!game;
+
+    if (!p && !inGame) {
+      if (state.steamLoading) {
+        setStatus(st, "idle", "проверяю");
+        body.innerHTML = `<p class="muted">Загружаю статус…</p>`;
+      } else {
+        setStatus(st, "offline", "нет данных");
+        body.innerHTML = `<p class="muted">Не удалось получить статус Steam. Проверь SteamID и что профиль публичный.</p>`;
+      }
+      card.removeAttribute("aria-busy");
+      return;
+    }
+
+    const online = inGame || p?.state === 1;
+    const discordOnline = state.discordStatus && state.discordStatus !== "offline";
+    const statusText = inGame ? "в игре" : p?.stateLabel || (discordOnline ? "в сети" : "не в сети");
+    setStatus(st, online || discordOnline ? "online" : "offline", statusText);
+
+    const avatar = p?.avatar || "";
+    const name = p?.name || "Steam";
+    const sub = inGame
+      ? (state.discordGame ? "в игре · Discord" : "в игре · Steam")
+      : (p?.stateLabel || "");
+
+    let html = `<div class="who">
+      ${avatar ? `<img class="who__pic" src="${esc(avatar)}" alt="" loading="lazy" />` : ""}
+      <div class="who__meta">
+        <div class="who__name">${esc(name)}</div>
+        <div class="who__sub">${esc(sub)}</div>
+      </div>
+    </div>`;
+
+    if (inGame) {
+      html += `<span class="pill pill--play">▶ ${esc(game)}</span>`;
+    }
+
+    if (p?.hoursLast2Weeks) {
+      html += `<div class="line"><span class="line__key">за 2 недели</span>
+        <span class="line__val">${esc(p.hoursLast2Weeks)}</span></div>`;
+    }
+
+    if (p?.profileUrl) {
+      html += `<div class="line"><span class="line__key">профиль</span>
+        <span class="line__val"><a href="${esc(p.profileUrl)}" target="_blank" rel="noopener noreferrer">открыть ↗</a></span></div>`;
+    }
+
+    body.innerHTML = html;
+    card.removeAttribute("aria-busy");
+  }
+
+  async function loadSteam() {
+    if (!cfg.steamId) {
+      renderSteam();
+      return;
+    }
     try {
       const res = await fetch(
         `/api/steam?steamid=${encodeURIComponent(cfg.steamId)}&_=${Date.now()}`,
@@ -169,41 +242,14 @@
       );
       const json = await res.json();
       if (!json.ok) throw new Error(json.error || "steam error");
-
-      const p = json.player;
-      const inGame = !!p.game;
-      const kind = inGame || p.state === 1 ? "online" : "offline";
-      setStatus(st, kind, inGame ? "в игре" : p.stateLabel);
-
-      let html = `<div class="who">
-        ${p.avatar ? `<img class="who__pic" src="${esc(p.avatar)}" alt="" loading="lazy" />` : ""}
-        <div class="who__meta">
-          <div class="who__name">${esc(p.name || "Steam")}</div>
-          <div class="who__sub">${esc(p.stateLabel || "")}</div>
-        </div>
-      </div>`;
-
-      if (inGame) {
-        html += `<span class="pill pill--play">▶ ${esc(p.game)}</span>`;
-      }
-
-      if (p.hoursLast2Weeks) {
-        html += `<div class="line"><span class="line__key">за 2 недели</span>
-          <span class="line__val">${esc(p.hoursLast2Weeks)}</span></div>`;
-      }
-
-      if (p.profileUrl) {
-        html += `<div class="line"><span class="line__key">профиль</span>
-          <span class="line__val"><a href="${esc(p.profileUrl)}" target="_blank" rel="noopener noreferrer">открыть ↗</a></span></div>`;
-      }
-
-      body.innerHTML = html;
+      state.steam = json.player;
+      state.steamError = null;
     } catch (e) {
-      setStatus(st, "offline", "нет данных");
-      body.innerHTML = `<p class="muted">Не удалось получить статус Steam. Проверь SteamID и что профиль публичный.</p>`;
+      state.steamError = e;
       console.warn("[steam]", e);
     } finally {
-      card.removeAttribute("aria-busy");
+      state.steamLoading = false;
+      renderSteam();
     }
   }
 
@@ -226,12 +272,13 @@
   }
 
   renderStatic();
+  renderSteam();
   refreshAll(true);
 
   // автообновление статусов каждые 20 секунд
   setInterval(() => refreshAll(false), 20_000);
 
-  // и сразу при возврате на вкладку / восстановлении сети
+  // и сразу при возврате на вкладку / фокусе / восстановлении сети
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) refreshAll(false);
   });
