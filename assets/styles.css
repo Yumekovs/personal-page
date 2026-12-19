@@ -1418,6 +1418,19 @@ html[data-season="winter"] .garland { display: block; }
   80%  { transform: rotate(4deg); }
   100% { transform: rotate(0deg) scale(1); }
 }
+@keyframes screamerShake {
+  0%   { transform: translate3d(0, 0, 0) rotate(0deg); }
+  10%  { transform: translate3d(-8px, 4px, 0) rotate(-1.5deg); }
+  20%  { transform: translate3d(6px, -6px, 0) rotate(1deg); }
+  30%  { transform: translate3d(-10px, 2px, 0) rotate(-2deg); }
+  40%  { transform: translate3d(8px, -4px, 0) rotate(1.5deg); }
+  50%  { transform: translate3d(-6px, 6px, 0) rotate(-1deg); }
+  60%  { transform: translate3d(10px, -2px, 0) rotate(2deg); }
+  70%  { transform: translate3d(-8px, 4px, 0) rotate(-1.5deg); }
+  80%  { transform: translate3d(6px, -4px, 0) rotate(1deg); }
+  90%  { transform: translate3d(-4px, 2px, 0) rotate(-0.5deg); }
+  100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+}
 .garland__canvas {
   position: absolute;
   left: 0;

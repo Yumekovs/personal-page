@@ -1139,6 +1139,235 @@
     };
     box.addEventListener("pointerdown", onPick);
 
+    // --- пасхалка: 3 клика по коту-электрику = скример ---
+    let catClickCount = 0;
+    let catClickTimer = 0;
+    let screamerOverlay = null;
+    let screamerVideo = null;
+    let screamerAudioCtx = null;
+    let screamerGainNode = null;
+    let screamerSource = null;
+
+    // хитбокс кота на канвасе (в координатах канваса)
+    const getCatHitbox = () => {
+      const scale = SCALE * 0.95;
+      const catW = 52 * scale; // ширина кота ~52px
+      const catH = 70 * scale; // высота кота ~70px
+      const centerX = cat.x;
+      const centerY = FEET_Y - catH / 2;
+      return {
+        x1: centerX - catW / 2,
+        x2: centerX + catW / 2,
+        y1: centerY - catH / 2,
+        y2: centerY + catH / 2
+      };
+    };
+
+    // проверка попадания в хитбокс кота
+    const isClickOnCat = (clientX, clientY) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      const hb = getCatHitbox();
+      return x >= hb.x1 && x <= hb.x2 && y >= hb.y1 && y <= hb.y2;
+    };
+
+    // создание оверлея скримера
+    const createScreamerOverlay = () => {
+      if (screamerOverlay) return screamerOverlay;
+
+      screamerOverlay = document.createElement("div");
+      screamerOverlay.className = "screamer-overlay";
+      screamerOverlay.style.cssText = `
+        position: fixed; inset: 0; z-index: 99999;
+        background: #000;
+        display: flex; align-items: center; justify-content: center;
+        opacity: 0; pointer-events: none;
+        transition: opacity 0.08s ease-out;
+      `;
+
+      screamerVideo = document.createElement("video");
+      screamerVideo.src = "assets/cat-screamer.mp4";
+      screamerVideo.style.cssText = `
+        width: 100%; height: 100%; object-fit: contain;
+        transform: scale(0.6);
+        transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+      `;
+      screamerVideo.muted = false;
+      screamerVideo.volume = 1.0;
+      screamerVideo.playsInline = true;
+
+      // кнопка закрытия
+      const closeBtn = document.createElement("button");
+      closeBtn.textContent = "×";
+      closeBtn.setAttribute("aria-label", "Закрыть скример");
+      closeBtn.style.cssText = `
+        position: absolute; top: 16px; right: 16px; z-index: 100000;
+        width: 44px; height: 44px; border-radius: 50%;
+        background: rgba(0,0,0,0.6); color: #fff;
+        border: none; font-size: 28px; line-height: 1;
+        cursor: pointer; opacity: 0.8;
+        transition: opacity 0.15s, transform 0.15s;
+        display: flex; align-items: center; justify-content: center;
+      `;
+      closeBtn.addEventListener("mouseenter", () => { closeBtn.style.opacity = "1"; closeBtn.style.transform = "scale(1.1)"; });
+      closeBtn.addEventListener("mouseleave", () => { closeBtn.style.opacity = "0.8"; closeBtn.style.transform = "scale(1)"; });
+      closeBtn.addEventListener("click", hideScreamer);
+
+      screamerOverlay.appendChild(screamerVideo);
+      screamerOverlay.appendChild(closeBtn);
+      document.body.appendChild(screamerOverlay);
+
+      // Esc для закрытия
+      const onEsc = (e) => { if (e.key === "Escape") hideScreamer(); };
+      screamerOverlay._onEsc = onEsc;
+      document.addEventListener("keydown", onEsc);
+
+      return screamerOverlay;
+    };
+
+    // Web Audio API: 4x gain
+    const setupScreamerAudio = () => {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+
+        // переиспользуем AudioContext
+        if (!screamerAudioCtx) {
+          screamerAudioCtx = new AC();
+        }
+        if (screamerAudioCtx.state === "suspended") {
+          screamerAudioCtx.resume();
+        }
+
+        // создаём новый GainNode каждый раз (старый source отключаем)
+        if (screamerSource) {
+          try { screamerSource.disconnect(); } catch {}
+          screamerSource = null;
+        }
+        if (screamerGainNode) {
+          try { screamerGainNode.disconnect(); } catch {}
+          screamerGainNode = null;
+        }
+
+        screamerGainNode = screamerAudioCtx.createGain();
+        screamerGainNode.gain.value = 4.0; // 400% громкости
+        screamerGainNode.connect(screamerAudioCtx.destination);
+
+        screamerSource = screamerAudioCtx.createMediaElementSource(screamerVideo);
+        screamerSource.connect(screamerGainNode);
+
+        return screamerGainNode;
+      } catch (e) {
+        console.warn("[screamer] Web Audio API недоступен:", e);
+        return null;
+      }
+    };
+
+    // показать скример
+    const showScreamer = () => {
+      const overlay = createScreamerOverlay();
+      setupScreamerAudio();
+
+      // форс-рефлов для анимации
+      overlay.offsetHeight;
+      overlay.style.opacity = "1";
+      overlay.style.pointerEvents = "auto";
+
+      // тряска экрана + scale-in видео
+      requestAnimationFrame(() => {
+        screamerVideo.style.transform = "scale(1)";
+        // тряска через CSS animation
+        overlay.style.animation = "screamerShake 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)";
+      });
+
+      // автовоспроизведение
+      const playPromise = screamerVideo.play();
+      if (playPromise) {
+        playPromise.catch(() => {
+          // если браузер заблокировал автовоспроизведение - пробуем при следующем взаимодействии
+          const resume = () => {
+            screamerVideo.play().catch(() => {});
+            document.removeEventListener("pointerdown", resume);
+            document.removeEventListener("keydown", resume);
+          };
+          document.addEventListener("pointerdown", resume, { once: true });
+          document.addEventListener("keydown", resume, { once: true });
+        });
+      }
+
+      // автоскрытие по окончании видео
+      screamerVideo.onended = hideScreamer;
+    };
+
+    // скрыть скример
+    const hideScreamer = () => {
+      if (!screamerOverlay) return;
+
+      // убираем анимацию тряски
+      screamerOverlay.style.animation = "";
+      screamerOverlay.style.opacity = "0";
+      screamerOverlay.style.pointerEvents = "none";
+
+      // останавливаем и сбрасываем видео
+      if (screamerVideo) {
+        screamerVideo.pause();
+        screamerVideo.currentTime = 0;
+        screamerVideo.style.transform = "scale(0.6)";
+        screamerVideo.onended = null;
+      }
+
+      // чистим AudioContext source (но оставляем ctx и gain для переиспользования)
+      if (screamerSource) {
+        try { screamerSource.disconnect(); } catch {}
+        screamerSource = null;
+      }
+
+      // удаляем Esc слушатель
+      if (screamerOverlay._onEsc) {
+        document.removeEventListener("keydown", screamerOverlay._onEsc);
+        screamerOverlay._onEsc = null;
+      }
+
+      // убираем оверлей из DOM через таймаут (после fade-out)
+      setTimeout(() => {
+        if (screamerOverlay && screamerOverlay.parentNode) {
+          screamerOverlay.parentNode.removeChild(screamerOverlay);
+        }
+        screamerOverlay = null;
+        screamerVideo = null;
+      }, 150);
+
+      // сброс счётчика кликов
+      catClickCount = 0;
+    };
+
+    // обработчик кликов по канвасу гирлянды
+    const onCanvasClick = (e) => {
+      // только левый клик мыши / тач
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+
+      if (isClickOnCat(e.clientX, e.clientY)) {
+        const now = performance.now();
+        if (now - catClickTimer > 1500) {
+          catClickCount = 1;
+        } else {
+          catClickCount++;
+        }
+        catClickTimer = now;
+
+        if (catClickCount >= 3) {
+          catClickCount = 0;
+          showScreamer();
+        }
+      } else {
+        // клик мимо кота — сброс, если прошло много времени
+        const now = performance.now();
+        if (now - catClickTimer > 1500) catClickCount = 0;
+      }
+    };
+    canvas.addEventListener("pointerdown", onCanvasClick);
+
     // лампочки разгораются рядом с курсором
     let hot = [];
     const onMove = (e) => {
