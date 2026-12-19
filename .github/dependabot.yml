@@ -1,0 +1,23 @@
+# Dependabot config — автообновление зависимостей (если появятся package.json / npm)
+# Пока проект чисто статический — этот файл можно удалить или оставить на будущее
+version: 2
+updates:
+  # Если добавите package.json для линтеров/преттиера — раскомментируйте:
+  # - package-ecosystem: "npm"
+  #   directory: "/"
+  #   schedule:
+  #     interval: "weekly"
+  #     day: "monday"
+  #     time: "09:00"
+  #   open-pull-requests-limit: 10
+  #   labels: ["dependencies", "npm"]
+  #
+  # GitHub Actions обновления:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+    open-pull-requests-limit: 5
+    labels: ["dependencies", "github-actions"]

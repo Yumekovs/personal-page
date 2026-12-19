@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <!-- Background gradient -->
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#07070c;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#0a0a12;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#0d0d1a;stop-opacity:1" />
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="30%" r="70%">
+      <stop offset="0%" style="stop-color:#7c5cff;stop-opacity:0.15" />
+      <stop offset="100%" style="stop-color:#7c5cff;stop-opacity:0" />
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <ellipse cx="600" cy="180" rx="500" ry="250" fill="url(#glow)"/>
+
+  <!-- Decorative elements -->
+  <circle cx="200" cy="150" r="80" fill="#7c5cff" opacity="0.08" filter="blur(60px)"/>
+  <circle cx="1000" cy="500" r="120" fill="#00d4aa" opacity="0.06" filter="blur(80px)"/>
+
+  <!-- Avatar placeholder -->
+  <circle cx="600" cy="200" r="80" fill="#1a1a2e" stroke="#7c5cff" stroke-width="3"/>
+  <text x="600" y="215" font-family="system-ui, sans-serif" font-size="60" fill="#7c5cff" text-anchor="middle" font-weight="800">Y</text>
+
+  <!-- Title -->
+  <text x="600" y="330" font-family="system-ui, sans-serif" font-size="48" fill="#ffffff" text-anchor="middle" font-weight="700" letter-spacing="0.5px">Yumekov — Personal Page</text>
+
+  <!-- Subtitle -->
+  <text x="600" y="385" font-family="system-ui, sans-serif" font-size="22" fill="#8d8eaa" text-anchor="middle" font-weight="400">Статусы • Музыка • Сезоны • Пасхалки</text>
+
+  <!-- Feature badges -->
+  <g font-family="system-ui, sans-serif" font-size="16" text-anchor="middle">
+    <g transform="translate(300, 460)">
+      <rect x="-70" y="-18" width="140" height="36" rx="18" fill="#1a1a2e" stroke="#7c5cff" stroke-width="1.5"/>
+      <text x="0" y="5" fill="#7c5cff" font-weight="600">Discord</text>
+    </g>
+    <g transform="translate(600, 460)">
+      <rect x="-65" y="-18" width="130" height="36" rx="18" fill="#1a1a2e" stroke="#00d4aa" stroke-width="1.5"/>
+      <text x="0" y="5" fill="#00d4aa" font-weight="600">Steam</text>
+    </g>
+    <g transform="translate(900, 460)">
+      <rect x="-75" y="-18" width="150" height="36" rx="18" fill="#1a1a2e" stroke="#1ed760" stroke-width="1.5"/>
+      <text x="0" y="5" fill="#1ed760" font-weight="600">Spotify</text>
+    </g>
+  </g>
+
+  <!-- Bottom info -->
+  <text x="600" y="560" font-family="system-ui, sans-serif" font-size="16" fill="#5a5a7a" text-anchor="middle">yumekovs.vercel.app  •  github.com/Yumekovs/personal-page</text>
+  <text x="600" y="585" font-family="system-ui, sans-serif" font-size="13" fill="#4a4a6a" text-anchor="middle">MIT License  •  Vanilla JS  •  Deployed on Vercel</text>
+</svg>

@@ -1,0 +1,15 @@
+# CODEOWNERS — автоназначение ревьюеров для PR
+# Синтаксис: путь @username или @org/team
+
+# Вся репа — владелец
+* @Yumekovs
+
+# Критические файлы — обязательный ревью от владельца
+/assets/config.js @Yumekovs
+/assets/app.js @Yumekovs
+/api/steam.js @Yumekovs
+vercel.json @Yumekovs
+package.json @Yumekovs
+
+# Документация — можно без строгого ревью
+*.md @Yumekovs

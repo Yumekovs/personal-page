@@ -1,0 +1,42 @@
+{
+  "ignorePatterns": [
+    {
+      "pattern": "https://yumekovs\\.vercel\\.app",
+      "reason": "Preview URL may not exist yet"
+    },
+    {
+      "pattern": "https://github\\.com/Yumekovs/personal-page",
+      "reason": "Self-reference"
+    },
+    {
+      "pattern": "https://discord\\.gg/lanyard",
+      "reason": "Discord invite may require auth"
+    },
+    {
+      "pattern": "https://steamcommunity\\.com/dev/apikey",
+      "reason": "Requires Steam login"
+    },
+    {
+      "pattern": "https://steamid\\.io",
+      "reason": "External service"
+    }
+  ],
+  "replacementPatterns": [
+    {
+      "pattern": "^/assets/",
+      "replacement": "https://raw.githubusercontent.com/Yumekovs/personal-page/main/site/assets/"
+    },
+    {
+      "pattern": "^\\.\\./assets/",
+      "replacement": "https://raw.githubusercontent.com/Yumekovs/personal-page/main/site/assets/"
+    }
+  ],
+  "httpHeaders": {
+    "User-Agent": "markdown-link-check/3.11 (GitHub Actions)"
+  },
+  "timeout": "10s",
+  "retryCount": 3,
+  "retryOn429": true,
+  "aliveStatusCodes": [200, 301, 302, 403],
+  "verbose": false
+}
