@@ -315,6 +315,53 @@ html[data-bg="season"] .aurora::after { background: radial-gradient(ellipse 74% 
 }
 
 .hero__text { min-width: 0; }
+
+/* часы в шапке (МСК) */
+.clock {
+  margin-left: auto;
+  align-self: center;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  text-align: right;
+  line-height: 1;
+  user-select: none;
+  white-space: nowrap;
+}
+.clock__time {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  text-shadow:
+    0 0 24px color-mix(in srgb, var(--accent-2) 50%, transparent),
+    0 2px 16px rgba(0, 0, 0, 0.55);
+}
+.clock__date {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
+  color: rgba(237, 238, 245, 0.72);
+}
+.clock__tz {
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  padding: 3px 5px 2px;
+  border-radius: 5px;
+  color: var(--accent-2);
+  background: color-mix(in srgb, var(--accent-2) 13%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-2) 28%, transparent);
+}
 h1 {
   margin: 0;
   font-family: var(--font-display);
@@ -894,6 +941,22 @@ h1 {
   .avatar { width: 76px; height: 76px; border-radius: 21px; font-size: 25px; }
   .card--wide { grid-column: auto; }
   .card { padding: 18px; }
+}
+
+/* часы: на узких экранах — отдельной строкой над аватаром */
+@media (max-width: 720px) {
+  .hero { flex-wrap: wrap; gap: 12px 18px; }
+  .hero__text { flex: 1 1 0; }
+  .clock {
+    order: -1;
+    flex-basis: 100%;
+    margin-left: 0;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 9px;
+  }
+  .clock__time { font-size: 24px; }
 }
 
 /* ===== seasonal themes ===== */

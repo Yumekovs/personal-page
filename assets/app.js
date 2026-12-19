@@ -1384,7 +1384,29 @@
     requestAnimationFrame(frame);
   }
 
+  // ---- часы в шапке: время и дата по Москве (UTC+3, без перевода часов) ----
+  function initClock() {
+    const timeEl = $("clock-time");
+    const dateEl = $("clock-date");
+    if (!timeEl || !dateEl) return;
+    const pad = (n) => String(n).padStart(2, "0");
+    function tick() {
+      const d = new Date(Date.now() + 3 * 3600 * 1000);
+      timeEl.textContent = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+      dateEl.textContent = `${pad(d.getUTCDate())}.${pad(d.getUTCMonth() + 1)}.${d.getUTCFullYear()}`;
+    }
+    // будимся на границе секунды, чтобы минута менялась ровно в :00
+    const schedule = () => {
+      tick();
+      setTimeout(schedule, 1000 - (Date.now() % 1000) + 8);
+    };
+    tick();
+    setTimeout(schedule, 1000 - (Date.now() % 1000) + 8);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+  }
+
   const season = detectSeason();
+  initClock();
   document.documentElement.dataset.season = season;
   const bg = detectBg();
   document.documentElement.dataset.bg = bg;
