@@ -197,22 +197,19 @@
       return;
     }
 
-    const discordOnline = !!state.discordStatus && state.discordStatus !== "offline";
+    // Онлайн-статус — по самому Steam (Discord лишь источник игры),
+    // иначе карточка Steam светится «в сети», пока открыт Discord.
     const steamOnline = p?.state === 1;
-    const online = useDiscord ? (inGame || discordOnline) : (inGame || steamOnline);
+    const online = inGame || steamOnline;
 
     let statusText;
     let sub;
     if (inGame) {
       statusText = "в игре";
       sub = useDiscord ? "в игре · Discord" : "в игре · Steam";
-    } else if (useDiscord) {
-      // Discord доступен → статус берём только оттуда (Steam отстаёт)
-      statusText = discordOnline ? "в сети" : "не в сети";
-      sub = discordOnline ? "в сети · Discord" : "не в сети · Discord";
     } else {
-      statusText = steamOnline ? (p?.stateLabel || "в сети") : "не в сети";
-      sub = p?.stateLabel || "";
+      statusText = p?.stateLabel || (steamOnline ? "в сети" : "не в сети");
+      sub = `${statusText} · Steam`;
     }
     setStatus(st, online ? "online" : "offline", statusText);
 
