@@ -24,13 +24,13 @@ window.SITE_CONFIG = {
   // Вставь SteamID64 — 17 цифр. Узнать: https://steamid.io
   // Профиль должен быть публичным. Ключ API не обязателен,
   // но если добавишь STEAM_API_KEY в переменные Vercel — данные точнее.
-  steamId: "76561199346738505",
+  steamId: "76561198839102084",
 
   // Ссылки: сколько угодно, порядок = порядок на странице
   links: [
     { label: "GitHub", handle: "@flax-app", url: "https://github.com/flax-app", icon: "github" },
     { label: "Telegram", handle: "@yumekov", url: "https://t.me/yumekov", icon: "telegram" },
     { label: "Discord", handle: "@rohimovmark", url: "https://discord.gg/malorty", icon: "discord" },
-    { label: "Steam", handle: "Yumeko", url: "https://steamcommunity.com/id/Yumeko", icon: "steam" }
+    { label: "Steam", handle: "Yumekov", url: "https://steamcommunity.com/id/Yumekov", icon: "steam" }
   ]
 };
