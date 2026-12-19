@@ -503,24 +503,15 @@
     const viewed = sessionStorage.getItem("viewed");
 
     try {
-      if (viewed) {
-        // уже засчитан в этой сессии — читаем текущее значение без инкремента
-        const res = await fetch(
-          "https://api.counterapi.dev/v1/yumekov-xyz/visits",
-          { cache: "no-store" }
-        );
-        const data = await res.json();
-        count = data?.count;
-      } else {
-        // первый просмотр в сессии — инкрементируем
-        const res = await fetch(
-          "https://api.counterapi.dev/v1/yumekov-xyz/visits/up",
-          { cache: "no-store" }
-        );
-        const data = await res.json();
-        count = data?.count;
-        sessionStorage.setItem("viewed", "1");
-      }
+      const res = await fetch(
+        `/api/views?up=${viewed ? 0 : 1}`,
+        { cache: "no-store" }
+      );
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      count = Number(data?.count ?? data?.value ?? 0);
+      // только после успешного ответа сервера с числом > 0 помечаем сессию
+      if (count > 0 && !viewed) sessionStorage.setItem("viewed", "1");
     } catch (e) {
       // API недоступно — плашка остаётся скрытой
       console.warn("[views]", e);
