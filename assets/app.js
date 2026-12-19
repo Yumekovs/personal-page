@@ -21,7 +21,9 @@
     discord: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.6A19 19 0 0 0 15.6 3l-.3.7c1.7.4 3.2 1 4.5 1.9a15 15 0 0 0-4.4-1.4 15 15 0 0 0-3.2-.1h-.4c-1.1 0-2.3.2-3.4.5A15 15 0 0 0 4.2 5.6c1.4-1 3-1.6 4.7-2L8.6 3a19 19 0 0 0-4.8 1.6C1.5 8.4.8 12.4 1 16.3a19 19 0 0 0 5.7 2.9l.8-1.3c-.7-.3-1.4-.6-2-1l.5-.4a13.5 13.5 0 0 0 11.9 0l.5.4c-.6.4-1.3.7-2 1l.8 1.3a19 19 0 0 0 5.7-2.9c.3-4.5-.6-8.5-2.6-11.7ZM8.4 14.2c-1 0-1.9-.9-1.9-2s.8-2 1.9-2c1 0 1.9.9 1.9 2s-.9 2-1.9 2Zm7.2 0c-1 0-1.9-.9-1.9-2s.8-2 1.9-2c1 0 1.9.9 1.9 2s-.8 2-1.9 2Z"/></svg>',
     steam: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-9.96 9.14l5.36 2.22a2.83 2.83 0 0 1 1.6-.49h.14l2.39-3.46v-.05a3.78 3.78 0 1 1 3.78 3.78h-.09l-3.4 2.43v.12a2.84 2.84 0 0 1-5.62.6L2.6 14.7A10 10 0 1 0 12 2Zm-4.3 15.2-1.23-.51a2.13 2.13 0 0 0 3.9-.65 2.13 2.13 0 0 0-2.8-2.02l1.27.53a1.57 1.57 0 1 1-1.23 2.9l.09-.25Zm7.55-5.03a2.52 2.52 0 1 0 0-5.04 2.52 2.52 0 0 0 0 5.04Zm0-.62a1.9 1.9 0 1 1 0-3.8 1.9 1.9 0 0 1 0 3.8Z"/></svg>',
     link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>',
-    gamepad: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.6 7.2C21.1 5.4 19.6 4 17.7 4H6.3C4.4 4 2.9 5.4 2.4 7.2L1 14.6c-.4 2 1.1 3.9 3.2 3.9.9 0 1.8-.4 2.4-1.1L8.5 15h7l1.9 2.4c.6.7 1.5 1.1 2.4 1.1 2.1 0 3.6-1.9 3.2-3.9l-1.4-7.4ZM9 11.5H7.5V13h-1.5v-1.5H4.5v-1.5H6V8.5h1.5V10H9v1.5Zm7.5.5c-.6 0-1.1-.5-1.1-1.1s.5-1.1 1.1-1.1 1.1.5 1.1 1.1-.5 1.1-1.1 1.1Zm2-2.5c-.6 0-1.1-.5-1.1-1.1s.5-1.1 1.1-1.1 1.1.5 1.1 1.1-.5 1.1-1.1 1.1Z"/></svg>'
+    gamepad: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.6 7.2C21.1 5.4 19.6 4 17.7 4H6.3C4.4 4 2.9 5.4 2.4 7.2L1 14.6c-.4 2 1.1 3.9 3.2 3.9.9 0 1.8-.4 2.4-1.1L8.5 15h7l1.9 2.4c.6.7 1.5 1.1 2.4 1.1 2.1 0 3.6-1.9 3.2-3.9l-1.4-7.4ZM9 11.5H7.5V13h-1.5v-1.5H4.5v-1.5H6V8.5h1.5V10H9v1.5Zm7.5.5c-.6 0-1.1-.5-1.1-1.1s.5-1.1 1.1-1.1 1.1.5 1.1 1.1-.5 1.1-1.1 1.1Zm2-2.5c-.6 0-1.1-.5-1.1-1.1s.5-1.1 1.1-1.1 1.1.5 1.1 1.1-.5 1.1-1.1 1.1Z"/></svg>',
+    // заглушка «неизвестная игра» — белый ? в круге с точками по углам (как в Discord)
+    question: '<svg viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="44" height="44" rx="12" fill="#1a1a2e"/><circle cx="22" cy="22" r="18" stroke="#3a3a5a" stroke-width="1.5"/><text x="22" y="29" text-anchor="middle" font-family="system-ui, sans-serif" font-size="20" font-weight="600" fill="#888">?</text><circle cx="8" cy="8" r="2.5" fill="#3a3a5a"/><circle cx="36" cy="8" r="2.5" fill="#3a3a5a"/><circle cx="8" cy="36" r="2.5" fill="#3a3a5a"/><circle cx="36" cy="36" r="2.5" fill="#3a3a5a"/></svg>'
   };
 
   const DISCORD_LABELS = {
@@ -177,12 +179,21 @@
         const icon = activityIconURL(activity);
         const sub = [activity.details, activity.state].filter(Boolean).join(" · ");
         dactStart = activity.timestamps?.start || activity.created_at || Date.now();
+
+        // если иконки нет от Discord — подгружаем по названию через /api/icon
+        let iconHtml = "";
+        if (icon) {
+          iconHtml = `<img src="${esc(icon)}" alt="" loading="lazy" />`;
+        } else {
+          // запрашиваем иконку асинхронно после рендера (чтобы не блокировать)
+          // здесь рендерим placeholder, который заменится при успехе
+          iconHtml = `<span class="dact__icon-fallback" data-game="${esc(activity.name)}">${ICONS.question}</span>`;
+        }
+
         html += `<div class="dact">
           <div class="dact__label">Играет в</div>
           <div class="dact__row">
-            <span class="dact__icon" data-app="${esc(appId)}">${
-              icon ? `<img src="${esc(icon)}" alt="" loading="lazy" />` : ""
-            }</span>
+            <span class="dact__icon" data-app="${esc(appId)}">${iconHtml}</span>
             <span class="dact__info">
               <span class="dact__name">${esc(activity.name)}</span>
               ${sub ? `<span class="dact__sub">${esc(sub)}</span>` : ""}
@@ -190,6 +201,27 @@
             </span>
           </div>
         </div>`;
+
+        // если иконки не было — подгружаем и заменяем
+        if (!icon) {
+          queueMicrotask(() => {
+            const fallbackEl = body.querySelector(".dact__icon-fallback[data-game]");
+            if (!fallbackEl) return;
+            const gameName = fallbackEl.dataset.game;
+            fetch(`/api/icon?q=${encodeURIComponent(gameName)}`, { cache: "no-store" })
+              .then(r => r.json())
+              .then(data => {
+                if (data?.ok && data.url) {
+                  fallbackEl.outerHTML = `<img src="${esc(data.url)}" alt="" loading="lazy" onerror="this.onerror=null; this.outerHTML='${ICONS.question}';" />`;
+                } else {
+                  fallbackEl.outerHTML = ICONS.question;
+                }
+              })
+              .catch(() => {
+                fallbackEl.outerHTML = ICONS.question;
+              });
+          });
+        }
       }
 
       body.innerHTML = html;
