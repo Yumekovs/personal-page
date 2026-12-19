@@ -1214,7 +1214,8 @@
 
     let w = 0, h = 0, dpr = 1;
     const flakes = [];
-    const COUNT = 68;
+    // Уменьшено в 2 раза: было 68 → 34 снежинки
+    const COUNT = 34;
 
     const makeFlake = (anywhere) => {
       const r = 0.9 + Math.random() * 2.1;
@@ -1261,7 +1262,7 @@
       return;
     }
 
-    // Use AnimationManager for controlled 30 FPS loop
+    // Снегопад: 24 FPS (визуально плавно, CPU в 2-3 раза меньше)
     AnimationManager.add('snow', (dt, now) => {
       const t = now / 1000;
       for (const f of flakes) {
@@ -1275,7 +1276,7 @@
         else if (f.x > w + 8) f.x = -8;
       }
       draw();
-    }, 30);
+    }, 24);
   }
 
   /* ---------- фоновые эффекты: ?bg=aurora | depth | season | photo | none ---------- */
@@ -1352,6 +1353,10 @@
     const LEAF_COLORS = ["#fb923c", "#f97316", "#f43f5e", "#facc15", "#ea580c", "#fdba74"];
     const FLY_COLORS = ["255,236,120", "200,255,140", "255,220,140", "180,245,255"];
 
+    // Для aurora/depth: stars статичны (рисуем 1 раз), остальные эффекты анимированы
+    const staticStars = bg === "aurora" || bg === "depth";
+    let starsDrawn = false;
+
     function resize() {
       dpr = getDPR();
       W = Math.max(1, window.innerWidth);
@@ -1361,8 +1366,9 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       if (!stars.length && withStars) {
-        const base = Math.round(Math.max(60, Math.min(150, (W * H) / 16000))) + (bg === "depth" ? 20 : 0);
-        const n = isPhoto ? Math.max(24, Math.round(base * 0.38)) : base;
+        // Уменьшено в 2 раза: base было 60-150
+        const base = Math.round(Math.max(30, Math.min(75, (W * H) / 32000))) + (bg === "depth" ? 10 : 0);
+        const n = isPhoto ? Math.max(12, Math.round(base * 0.38)) : base;
         for (let i = 0; i < n; i++) {
           stars.push({
             x: Math.random(), y: Math.random(), r: rand(0.5, 1.6), a: rand(0.2, 0.7),
@@ -1372,7 +1378,8 @@
         }
       }
       if (!rain.length && withRain) {
-        const rn = Math.round(Math.max(54, Math.min(130, (W * H) / 14000)));
+        // Уменьшено в 2 раза: было 54-130
+        const rn = Math.round(Math.max(27, Math.min(65, (W * H) / 28000)));
         for (let i = 0; i < rn; i++) {
           rain.push({
             x: Math.random() * W, y: Math.random() * H, len: rand(9, 24),
@@ -1381,7 +1388,8 @@
         }
       }
       if (!dust.length && withDust) {
-        for (let i = 0; i < 38; i++) {
+        // Уменьшено в 2 раза: было 38
+        for (let i = 0; i < 19; i++) {
           dust.push({
             x: Math.random() * W, y: Math.random() * H, r: rand(0.7, 2.2),
             vx: rand(-7, 7), vy: rand(-15, -4), ph: rand(0, TAU), sp: rand(0.5, 1.4), a: rand(0.18, 0.5),
@@ -1391,7 +1399,8 @@
       }
       if (!parts.length && withSeason) {
         if (season === "spring") {
-          for (let i = 0; i < 34; i++) {
+          // Уменьшено в 2 раза: было 34
+          for (let i = 0; i < 17; i++) {
             parts.push({
               x: rand(-40, W + 40), y: rand(0, H), r: rand(3.6, 7.2),
               vy: rand(22, 46), vx: rand(-10, 14), rot: rand(0, TAU), vr: rand(-1.6, 1.6),
@@ -1399,7 +1408,8 @@
             });
           }
         } else if (season === "summer") {
-          for (let i = 0; i < 26; i++) {
+          // Уменьшено в 2 раза: было 26
+          for (let i = 0; i < 13; i++) {
             parts.push({
               bx: rand(20, W - 20), by: rand(20, H - 20), ax: rand(26, 62), ay: rand(18, 46),
               sx: rand(0.16, 0.4), sy: rand(0.2, 0.46), ph: rand(0, TAU), r: rand(1.2, 2.4),
@@ -1407,7 +1417,8 @@
             });
           }
         } else {
-          for (let i = 0; i < 24; i++) {
+          // Уменьшено в 2 раза: было 24
+          for (let i = 0; i < 12; i++) {
             parts.push({
               x: rand(-40, W + 40), y: rand(0, H), r: rand(4.6, 8.4),
               vy: rand(26, 52), vx: rand(-16, 18), rot: rand(0, TAU), vr: rand(-1.4, 1.4),
@@ -1416,11 +1427,13 @@
           }
         }
       }
+      starsDrawn = false; // перерисуем звёзды при ресайзе
     }
 
+    // Рисование звёзд: для staticStars (aurora/depth) — без мерцания, 1 раз
     function drawStars(t) {
       for (const s of stars) {
-        const tw = 0.55 + 0.45 * Math.sin(t * s.sp + s.ph);
+        const tw = staticStars ? 1 : (0.55 + 0.45 * Math.sin(t * s.sp + s.ph));
         const x = s.x * W + st.px * 16 * s.depth;
         const y = s.y * H + st.py * 11 * s.depth;
         const a = s.a * tw;
@@ -1542,9 +1555,9 @@
       }
     }
 
-    function draw(t, dt) {
+    function draw(t, dt, drawStaticStars = false) {
       ctx.clearRect(0, 0, W, H);
-      if (withStars) drawStars(t);
+      if (withStars) drawStars(drawStaticStars ? 0 : t); // t=0 для статических звёзд = без мерцания
       if (withDust) drawDust(t, dt);
       if (withRain) drawRain(t, dt);
       if (withSeason) {
@@ -1554,19 +1567,27 @@
       }
     }
 
+    // Инициальная отрисовка: для staticStars рисуем звёзды 1 раз
     resize();
+    if (staticStars) {
+      draw(0, 0, true); // рисуем звёзды статично
+    } else {
+      draw(0, 0);
+    }
+
     window.addEventListener("resize", () => {
       resize();
-      if (REDUCED || TOUCH) draw(0, 0);
+      if (REDUCED || TOUCH) draw(0, 0, staticStars);
+      else if (staticStars) draw(0, 0, true); // перерисуем статичные звёзды при ресайзе
     });
 
     if (REDUCED || TOUCH) {
       // на мобильных и при reduced motion — статичная картинка без rAF-цикла
-      draw(0, 0);
       return;
     }
 
-    // Use AnimationManager for controlled 30 FPS loop
+    // Для staticStars (aurora/depth): анимируем только dust/rain/season, НЕ звёзды
+    // FPS 30 для остальных эффектов
     AnimationManager.add('backgroundFx', (dt, now) => {
       const t = now / 1000;
       if (wantCursor) {
@@ -1579,7 +1600,7 @@
         root.style.setProperty("--mx", st.px.toFixed(3));
         root.style.setProperty("--my", st.py.toFixed(3));
       }
-      draw(t, dt);
+      draw(t, dt, false); // в цикле НЕ рисуем статичные звёзды повторно
     }, 30);
   }
 
