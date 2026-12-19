@@ -138,11 +138,13 @@
         : `https://cdn.discordapp.com/embed/avatars/0.png`;
 
       const activities = d.activities || [];
-      const activity = activities.find((a) => a.type !== 4); // всё, кроме custom status
-      const playing = activities.find((a) => a.type === 0);  // «играет в …»
+      // фильтруем Steam-активности: они должны жить только в Steam-карточке
+      const nonSteamActivities = activities.filter((a) => a.platform !== "steam");
+      const activity = nonSteamActivities.find((a) => a.type !== 4); // всё, кроме custom status
+      const playing = nonSteamActivities.find((a) => a.type === 0);  // «играет в …» (не Steam)
       const spotify = d.listening_to_spotify ? d.spotify : null;
 
-      // игра из Discord → для карточки Steam
+      // игра из Discord (не Steam) → для карточки Steam
       const prevGame = state.discordGame;
       state.discordOk = true;
       state.discordStatus = status;
