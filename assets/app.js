@@ -1163,7 +1163,7 @@
       };
     };
 
-    // проверка попадания в хитбокс кота
+    // проверка попадания в хитбокс кота (в экранных координатах)
     const isClickOnCat = (clientX, clientY) => {
       const rect = canvas.getBoundingClientRect();
       const x = clientX - rect.left;
@@ -1189,7 +1189,7 @@
       screamerVideo = document.createElement("video");
       screamerVideo.src = "assets/cat-screamer.mp4";
       screamerVideo.style.cssText = `
-        width: 100%; height: 100%; object-fit: contain;
+        width: 100vw; height: 100vh; object-fit: cover;
         transform: scale(0.6);
         transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
       `;
@@ -1197,31 +1197,8 @@
       screamerVideo.volume = 1.0;
       screamerVideo.playsInline = true;
 
-      // кнопка закрытия
-      const closeBtn = document.createElement("button");
-      closeBtn.textContent = "×";
-      closeBtn.setAttribute("aria-label", "Закрыть скример");
-      closeBtn.style.cssText = `
-        position: absolute; top: 16px; right: 16px; z-index: 100000;
-        width: 44px; height: 44px; border-radius: 50%;
-        background: rgba(0,0,0,0.6); color: #fff;
-        border: none; font-size: 28px; line-height: 1;
-        cursor: pointer; opacity: 0.8;
-        transition: opacity 0.15s, transform 0.15s;
-        display: flex; align-items: center; justify-content: center;
-      `;
-      closeBtn.addEventListener("mouseenter", () => { closeBtn.style.opacity = "1"; closeBtn.style.transform = "scale(1.1)"; });
-      closeBtn.addEventListener("mouseleave", () => { closeBtn.style.opacity = "0.8"; closeBtn.style.transform = "scale(1)"; });
-      closeBtn.addEventListener("click", hideScreamer);
-
       screamerOverlay.appendChild(screamerVideo);
-      screamerOverlay.appendChild(closeBtn);
       document.body.appendChild(screamerOverlay);
-
-      // Esc для закрытия
-      const onEsc = (e) => { if (e.key === "Escape") hideScreamer(); };
-      screamerOverlay._onEsc = onEsc;
-      document.addEventListener("keydown", onEsc);
 
       return screamerOverlay;
     };
@@ -1323,12 +1300,6 @@
         screamerSource = null;
       }
 
-      // удаляем Esc слушатель
-      if (screamerOverlay._onEsc) {
-        document.removeEventListener("keydown", screamerOverlay._onEsc);
-        screamerOverlay._onEsc = null;
-      }
-
       // убираем оверлей из DOM через таймаут (после fade-out)
       setTimeout(() => {
         if (screamerOverlay && screamerOverlay.parentNode) {
@@ -1342,8 +1313,8 @@
       catClickCount = 0;
     };
 
-    // обработчик кликов по канвасу гирлянды
-    const onCanvasClick = (e) => {
+    // обработчик кликов по документу для проверки попадания в кота (capture phase)
+    const onDocumentClick = (e) => {
       // только левый клик мыши / тач
       if (e.pointerType === "mouse" && e.button !== 0) return;
 
@@ -1366,7 +1337,7 @@
         if (now - catClickTimer > 1500) catClickCount = 0;
       }
     };
-    canvas.addEventListener("pointerdown", onCanvasClick);
+    document.addEventListener("click", onDocumentClick, { capture: true });
 
     // лампочки разгораются рядом с курсором
     let hot = [];

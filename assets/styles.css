@@ -1435,7 +1435,7 @@ html[data-season="winter"] .garland { display: block; }
   position: absolute;
   left: 0;
   top: 0;
-  pointer-events: auto;
+  pointer-events: none;
   z-index: 3;
 }
 
