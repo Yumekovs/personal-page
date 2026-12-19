@@ -493,6 +493,46 @@
     card.removeAttribute("aria-busy");
   }
 
+  /* ---------- live views counter ---------- */
+  async function initViewsCounter() {
+    const badge = $("views-badge");
+    const countEl = $("views-count");
+    if (!badge || !countEl) return;
+
+    let count = null;
+    const viewed = sessionStorage.getItem("viewed");
+
+    try {
+      if (viewed) {
+        // уже засчитан в этой сессии — читаем текущее значение без инкремента
+        const res = await fetch(
+          "https://api.counterapi.dev/v1/yumekov-xyz/visits",
+          { cache: "no-store" }
+        );
+        const data = await res.json();
+        count = data?.count;
+      } else {
+        // первый просмотр в сессии — инкрементируем
+        const res = await fetch(
+          "https://api.counterapi.dev/v1/yumekov-xyz/visits/up",
+          { cache: "no-store" }
+        );
+        const data = await res.json();
+        count = data?.count;
+        sessionStorage.setItem("viewed", "1");
+      }
+    } catch (e) {
+      // API недоступно — плашка остаётся скрытой
+      console.warn("[views]", e);
+      return;
+    }
+
+    if (Number.isFinite(count)) {
+      countEl.textContent = String(count).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+      badge.removeAttribute("hidden");
+    }
+  }
+
   /* ---------- запуск ---------- */
   const stamp = $("updated-at");
   const markUpdated = () => {
@@ -515,6 +555,7 @@
   renderSteam();
   loadGithub();
   refreshAll(true);
+  initViewsCounter();
 
   // автообновление статусов каждые 20 секунд
   setInterval(() => refreshAll(false), 20_000);

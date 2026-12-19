@@ -1139,6 +1139,25 @@ h1 {
 .footer a:hover { color: var(--accent-2); }
 .dot { opacity: 0.45; }
 
+.views-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  margin-left: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  color: #b7a8ff;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+#views-count {
+  font-variant-numeric: tabular-nums;
+}
+
 /* ===== responsive ===== */
 @media (max-width: 620px) {
   .wrap {
