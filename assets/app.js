@@ -255,7 +255,7 @@
         const appId = activity.application_id || activity.applicationId || "";
         const icon = activityIconURL(activity);
         const sub = [activity.details, activity.state].filter(Boolean).join(" · ");
-        dactStart = activity.timestamps?.start || Date.now();
+        dactStart = Number(activity.timestamps?.start) || Date.now();
 
         // если иконки нет от Discord — подгружаем по названию через /api/icon
         let iconHtml = "";
@@ -306,7 +306,9 @@
       // единый тик таймера «Играет в»: каждую секунду пересчитывает и обновляет текст
       const tickDiscordTimer = () => {
         const el = document.getElementById("dact-time");
-        if (el && dactStart) el.textContent = formatElapsed(dactStart);
+        if (el && Number.isFinite(dactStart) && dactStart > 0) {
+          el.textContent = formatElapsed(dactStart);
+        }
       };
       tickDiscordTimer();
       dactTimer = setInterval(tickDiscordTimer, 1000);
@@ -522,7 +524,9 @@
     if (!document.hidden) {
       refreshAll(false);
       const el = document.getElementById("dact-time");
-      if (el && dactStart) el.textContent = formatElapsed(dactStart);
+      if (el && Number.isFinite(dactStart) && dactStart > 0) {
+        el.textContent = formatElapsed(dactStart);
+      }
     }
   });
   window.addEventListener("focus", () => refreshAll(false));
