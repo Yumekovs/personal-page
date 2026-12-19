@@ -20,6 +20,9 @@ build/
 .env.test.local
 .env.production.local
 
+# Локальная конфигурация с ID (не коммитить!)
+assets/config.js
+
 # IDE / Editor
 .vscode/
 .idea/

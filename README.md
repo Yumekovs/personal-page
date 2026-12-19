@@ -44,18 +44,19 @@
 
 ```
 site/
-├── index.html              # Разметка страницы
+├── index.html                    # Разметка страницы
 ├── assets/
-│   ├── config.js           # 🔧 ВСЕ настройки: имя, ссылки, Steam/Discord ID, треки, тема, фото
-│   ├── styles.css          # Стили (CSS custom properties, анимации, responsive)
-│   ├── app.js              # Логика: рендер, запросы статусов, плеер, гирлянда, кот, скример, сезоны, фоны
-│   ├── music/              # Трек(и) .mp3 для плеера
-│   ├── bg/                 # Фоновые фото .webp
-│   ├── avatar.webp         # Аватар
-│   └── cat-screamer.mp4    # Видео для скримера
+│   ├── config.js                 # 🔧 ТВОЯ конфигурация (НЕ в репо — в .gitignore)
+│   ├── config.example.js         # 📋 Пример конфига — копируй в config.js
+│   ├── styles.css                # Стили (CSS custom properties, анимации, responsive)
+│   ├── app.js                    # Логика: рендер, запросы статусов, плеер, гирлянда, кот, скример, сезоны, фоны
+│   ├── music/                    # Трек(и) .mp3 для плеера
+│   ├── bg/                       # Фоновые фото .webp
+│   ├── avatar.webp               # Аватар
+│   └── cat-screamer.mp4          # Видео для скримера
 ├── api/
-│   └── steam.js            # Serverless-функция Vercel: прокси к Steam (ключ скрыт на сервере)
-└── vercel.json             # Конфиг деплоя (если нужен)
+│   └── steam.js                  # Serverless-функция Vercel: прокси к Steam (ключ скрыт на сервере)
+└── vercel.json                   # Конфиг деплоя
 ```
 
 ---
@@ -69,48 +70,63 @@ cd personal-page/site
 # ничего ставить не нужно — чистый HTML/JS
 ```
 
-### 2. Настрой `assets/config.js` — **единственный файл, который нужно править**
+### 2. Создай свой `assets/config.js` из примера
+```bash
+cp assets/config.example.js assets/config.js
+# или скопируй вручную через проводник / IDE
+```
+
+### 3. Открой `assets/config.js` и заполни **СВОИМИ** данными
 ```js
-export const CONFIG = {
+window.SITE_CONFIG = {
   // Профиль
   name: "Твоё Имя",
+  handle: "@твой_ник",
   tagline: "Короткое описание / статус",
-  avatar: "assets/avatar.webp",
-  links: [
-    { label: "GitHub", href: "https://github.com/твой-ник", icon: "github" },
-    { label: "Telegram", href: "https://t.me/твой-ник", icon: "telegram" },
-    // ...
-  ],
+  avatar: "assets/avatar.webp",   // положи свой файл в assets/ или оставь "" для инициалов
 
-  // Discord (через Lanyard — без ключей!)
+  // Discord (живой статус — через Lanyard, БЕЗ ключей)
   // 1. Вступи на сервер: https://discord.gg/lanyard
   // 2. В Discord: Настройки → Конфиденциальность → «Показывать текущую активность»
-  // 3. Узнай свой Discord ID (ПКМ по нику → Copy ID)
-  discordId: "123456789012345678", // или "" чтобы скрыть
+  // 3. Узнай свой Discord ID: ПКМ по нику → Copy ID (17-19 цифр)
+  discordId: "ТВОЙ_DISCORD_ID",   // или "" чтобы скрыть карточку
 
-  // Steam
+  // Steam (живой статус)
   // 1. Узнай SteamID64 (17 цифр): https://steamid.io
   // 2. Профиль должен быть публичным
-  // 3. (Опционально) Для точного статуса в игры — добавь STEAM_API_KEY в Vercel Env
-  steamId: "76561198000000000", // или ""
+  // 3. (Опционально) Для точного статуса в игре — добавь STEAM_API_KEY в Vercel Env
+  steamId: "ТВОЙ_STEAM_ID_64",    // или "" чтобы скрыть карточку
+
+  // GitHub (статистика на карточке)
+  githubUser: "твой_github_ник",
 
   // Музыка (положи .mp3 в assets/music/)
   music: {
     autoPlay: true,
     volume: 0.5,
     tracks: [
-      { title: "Track Name", artist: "Artist", src: "assets/music/track.mp3", cover: "assets/music/cover.jpg" },
+      { title: "Track Name", artist: "Artist", src: "assets/music/track.mp3" },
     ],
   },
 
-  // Сезон / Фон (можно оставить авто)
-  season: "auto",           // "auto" | "winter" | "spring" | "summer" | "autumn"
-  background: "photo",      // "photo" | "aurora" | "season" | "depth" | "none"
+  // Сезон / Фон
+  season: "auto",
+  background: "photo",
   backgroundPhoto: "assets/bg/rain-city.webp",
+
+  // Ссылки (порядок = порядок на странице)
+  links: [
+    { label: "GitHub", handle: "@твой_ник", url: "https://github.com/твой_ник", icon: "github" },
+    { label: "Telegram", handle: "@твой_ник", url: "https://t.me/твой_ник", icon: "telegram" },
+    // добавь свои...
+  ]
 };
 ```
 
-> **Важно:** Ключи (`STEAM_API_KEY`) **никогда** не коммить в репозиторий — добавляй только в **Vercel → Settings → Environment Variables**.
+> **Важно:**
+> - `assets/config.js` в `.gitignore` — **никогда не попадёт в репозиторий**
+> - Ключи (`STEAM_API_KEY`) добавляй только в **Vercel → Settings → Environment Variables**
+> - Твои ID (Discord, Steam) теперь только у тебя локально и на продакшене (Vercel)
 
 ### 3. Локальный просмотр
 ```bash
