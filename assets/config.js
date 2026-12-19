@@ -37,10 +37,10 @@ window.SITE_CONFIG = {
   // "winter" | "spring" | "summer" | "autumn" или ?season=... в адресе.
   season: "auto",
 
-  // Фон: "depth" (по умолчанию) — сияние, звёзды, пылинки, параллакс и свет за курсором;
+  // Фон: "depth" (сияние, звёзды, пылинки, параллакс) или "photo" (фото + дождь + звёзды;
+  // зимой дождь убирается — вместо него снег);
   // "aurora" — северное сияние + звёзды (спокойнее); "season" — сезонные частицы
-  // (лепестки/светлячки/листья/снег) + свет за курсором; "photo" — фото-фон из backgroundPhoto
-  // + дождь + звёзды; "none" — старый тёмный градиент.
+  // (лепестки/светлячки/листья/снег) + свет за курсором; "none" — старый тёмный градиент.
   // Для предпросмотра: ?bg=aurora|depth|season|photo|none или ?photo=<имя из assets/bg/>
   background: "photo",
   // Фото для режима "photo" (можно указать имя файла в assets/bg/ через ?photo=...)
@@ -48,9 +48,12 @@ window.SITE_CONFIG = {
   backgroundPhoto: "assets/bg/rain-city.webp",
 
   // ---- Музыкальный плеер (внизу слева) ----
-  // Треки: Kevin MacLeod (incompetech.com), CC BY 4.0 (см. README «Музыка»).
-  // Чтобы добавить свои — положи mp3 в assets/music/ и допиши объект в tracks.
+  // Spotify: вставь ссылку на ПУБЛИЧНЫЙ плейлист/альбом/трек (open.spotify.com/... или
+  // spotify:playlist:...) — плеер покажет официальный embed Spotify. Ключи не нужны.
+  // Если строка пустая — играет локальный список tracks ниже.
   music: {
+    spotifyPlaylist: "https://open.spotify.com/playlist/1xaDzu8lf0k36a9Y7VKC72",
+    // Локальный плейлист (запасной вариант): Kevin MacLeod, CC BY 4.0 (см. README «Музыка»).
     tracks: [
       { title: "Floating Cities", artist: "Kevin MacLeod", src: "assets/music/floating-cities.mp3" },
       { title: "Late Night Radio", artist: "Kevin MacLeod", src: "assets/music/late-night-radio.mp3" },

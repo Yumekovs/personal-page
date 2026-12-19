@@ -1187,7 +1187,8 @@
     const wantCursor = bg === "depth" || bg === "season" || isPhoto;
     const withStars = bg === "aurora" || bg === "depth" || isPhoto;
     const withDust = bg === "depth";
-    const withRain = isPhoto;
+    // зимой вместо дождя и так идёт снег — дождь в фото-режиме не показываем
+    const withRain = isPhoto && season !== "winter";
     const withSeason = bg === "season" && season !== "winter";
     const st = { tx: 0.5, ty: 0.36, x: 0.5, y: 0.36, tpx: 0, tpy: 0, px: 0, py: 0 };
 
@@ -1466,10 +1467,64 @@
     document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
   }
 
-  // ---- музыкальный плеер: треки из config.js → music.tracks ----
+  // ---- музыкальный плеер: Spotify (music.spotifyPlaylist) или локальные треки (music.tracks) ----
+  // Ссылка на публичный плейлист/альбом/трек или spotify:URI → URL для официального embed.
+  function parseSpotifyEmbed(input) {
+    const s = String(input || "").trim();
+    if (!s) return null;
+    let type = "playlist", id = "";
+    const m = s.match(/^spotify:(playlist|album|track):([A-Za-z0-9]{22})$/i)
+      || s.match(/spotify\.com\/(?:intl-[a-z-]+\/)?(?:embed\/)?(playlist|album|track)\/([A-Za-z0-9]{22})/i);
+    if (m) {
+      type = m[1].toLowerCase();
+      id = m[2];
+    } else if (/^[A-Za-z0-9]{22}$/.test(s)) {
+      id = s; // голый ID — считаем плейлистом
+    } else {
+      return null;
+    }
+    return `https://open.spotify.com/embed/${type}/${id}?utm_source=generator&theme=0`;
+  }
+
   function initPlayer() {
     const el = $("player");
     if (!el) return;
+    // 1) Spotify-плейлист из конфига → официальный embed (без ключей и API)
+    const spotifyUrl = parseSpotifyEmbed(cfg.music?.spotifyPlaylist);
+    const spotifyEl = $("player-spotify");
+    if (spotifyUrl && spotifyEl) {
+      const iframe = document.createElement("iframe");
+      iframe.src = spotifyUrl;
+      iframe.title = "Плейлист Spotify";
+      iframe.loading = "lazy";
+      iframe.setAttribute("allow", "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture");
+      iframe.setAttribute("allowfullscreen", "");
+      spotifyEl.appendChild(iframe);
+      spotifyEl.hidden = false;
+      const nativeEl = $("player-native");
+      if (nativeEl) nativeEl.hidden = true;
+      el.classList.add("player--spotify");
+      el.hidden = false;
+      const stateEl = $("player-state-text");
+      if (stateEl) stateEl.textContent = "spotify";
+      document.documentElement.dataset.player = "1";
+      document.documentElement.dataset.playerKind = "spotify";
+      // сворачивание: на узких экранах стартует свёрнутым, чтобы не закрывать контент
+      const collapse = $("player-collapse");
+      if (collapse) {
+        collapse.hidden = false;
+        const setCollapsed = (on) => {
+          el.classList.toggle("is-collapsed", on);
+          collapse.setAttribute("aria-expanded", String(!on));
+          collapse.setAttribute("aria-label", on ? "Развернуть плеер" : "Свернуть плеер");
+          document.documentElement.dataset.playerKind = on ? "spotify-min" : "spotify";
+        };
+        setCollapsed(window.matchMedia("(max-width: 620px)").matches);
+        collapse.addEventListener("click", () => setCollapsed(!el.classList.contains("is-collapsed")));
+      }
+      return;
+    }
+    // 2) Локальный список треков
     const tracks = (Array.isArray(cfg.music?.tracks) ? cfg.music.tracks : [])
       .map((t) => (typeof t === "string" ? { src: t } : t))
       .filter((t) => t && t.src);
