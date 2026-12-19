@@ -371,6 +371,10 @@
   const SEASONS = ["winter", "spring", "summer", "autumn"];
   const REDUCED =
     window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // мобильные/сенсорные экраны: отключаем тяжёлую анимацию ради плавности
+  const TOUCH =
+    (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ||
+    (window.matchMedia && window.matchMedia("(max-width: 820px)").matches);
 
   function detectSeason() {
     const fromCfg = String(cfg.season || "auto").toLowerCase();
@@ -1017,7 +1021,7 @@
     layout();
     cat.x = clampX(homeX());
     cat.dir = 1;
-    if (REDUCED) {
+    if (REDUCED || TOUCH) {
       // без анимации: статичный кот и неподвижные лампочки
       cat.clock = 0;
       render();
@@ -1061,6 +1065,7 @@
 
   /* ---------- зима: падающий снег ---------- */
   function initSnow() {
+    if (TOUCH) return; // на мобильных снег отключён ради плавности
     const canvas = document.createElement("canvas");
     canvas.className = "snow";
     canvas.setAttribute("aria-hidden", "true");
@@ -1184,7 +1189,7 @@
     const canvas = document.querySelector(".bg-canvas");
     const ctx = canvas && canvas.getContext("2d");
     const isPhoto = bg === "photo";
-    const wantCursor = bg === "depth" || bg === "season" || isPhoto;
+    const wantCursor = !TOUCH && (bg === "depth" || bg === "season" || isPhoto);
     const withStars = bg === "aurora" || bg === "depth" || isPhoto;
     const withDust = bg === "depth";
     // зимой вместо дождя и так идёт снег — дождь в фото-режиме не показываем
@@ -1417,10 +1422,11 @@
     resize();
     window.addEventListener("resize", () => {
       resize();
-      if (REDUCED) draw(0, 0);
+      if (REDUCED || TOUCH) draw(0, 0);
     });
 
-    if (REDUCED) {
+    if (REDUCED || TOUCH) {
+      // на мобильных и при reduced motion — статичная картинка без rAF-цикла
       draw(0, 0);
       return;
     }
