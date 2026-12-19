@@ -1,7 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "name": "yumekov-personal-page",
-  "framework": "none",
   "buildCommand": "cp assets/config.example.js assets/config.js",
   "devCommand": "echo 'Use: npx vercel dev'",
   "installCommand": "echo 'No dependencies to install'",
