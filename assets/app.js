@@ -371,145 +371,679 @@
     return "autumn";                         // сен–ноя
   }
 
-  /* ---------- зима: гирлянда, перегорающие лампочки и кот-электрик ---------- */
+  /* ---------- зима: гирлянда, лампочки и кот-электрик (в духе Showcase Maker) ---------- */
   function initGarland() {
-    const W = 1200;
+    const TAU = Math.PI * 2;
+    const SWAG = 124;          // ширина одной «провисшей» секции провода
+    const SAG = 8;             // провисание
+    const WIRE_Y = 12;         // высота крепления провода
+    const PER_SWAG = 3;        // лампочек на секцию
+    const COLORS = ["255,72,82", "46,224,104", "255,198,60", "70,150,255"];
+    const FEET_Y = 126;        // линия лап кота на канвасе
+    const CAT_H = 146;         // высота канваса
+    const SCALE = 0.95;        // масштаб кота
+    const MOUTH = { x: 11.5, y: 5.5 }; // рот относительно центра головы
+    const CROUCH = 0.12, AIR = 0.46, LAND = 0.16;
+
     const box = document.createElement("div");
     box.className = "garland";
     box.setAttribute("aria-hidden", "true");
-    box.innerHTML =
-      `<svg class="garland__wire" viewBox="0 0 ${W} 70" preserveAspectRatio="none">` +
-      `<path></path></svg>`;
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "garland__wire");
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", "#2b3445");
+    path.setAttribute("stroke-width", "2");
+    svg.appendChild(path);
+    box.appendChild(svg);
+    const canvas = document.createElement("canvas");
+    canvas.className = "garland__canvas";
+    box.appendChild(canvas);
     document.body.appendChild(box);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
 
-    const path = box.querySelector("path");
-    const swags = 8;
-    const seg = W / swags;
-    let d = "M 0 16";
-    for (let i = 0; i < swags; i++) {
-      const x0 = i * seg;
-      d += ` Q ${(x0 + seg / 2).toFixed(1)} 60 ${(x0 + seg).toFixed(1)} 16`;
-    }
-    path.setAttribute("d", d);
-
-    const L = path.getTotalLength();
-    if (!L) return;
-
-    const COLORS = [
-      ["#ff5c6c", "rgba(255, 92, 108, 0.55)"],
-      ["#ffd166", "rgba(255, 209, 102, 0.55)"],
-      ["#3ddc84", "rgba(61, 220, 132, 0.5)"],
-      ["#2ee6f6", "rgba(46, 230, 246, 0.5)"],
-      ["#f472b6", "rgba(244, 114, 182, 0.5)"],
-      ["#a78bfa", "rgba(167, 139, 250, 0.55)"]
-    ];
-
-    const bulbs = [];
-    const N = 16;
-    for (let i = 0; i < N; i++) {
-      const t = (i + 0.5) / N;
-      const pt = path.getPointAtLength(t * L);
-      const el = document.createElement("span");
-      el.className = "garland__bulb";
-      el.style.left = ((pt.x / W) * 100).toFixed(3) + "%";
-      el.style.top = (pt.y + 2).toFixed(1) + "px";
-      const col = COLORS[i % COLORS.length];
-      el.style.setProperty("--c", col[0]);
-      el.style.setProperty("--c-soft", col[1]);
-      el.style.setProperty("--d", (-i * 0.37).toFixed(2) + "s");
-      box.appendChild(el);
-      bulbs.push({ el, t, broken: false });
-    }
-
-    const cat = document.createElement("div");
-    cat.className = "garland__cat is-idle";
-    cat.textContent = "🐈";
-    box.appendChild(cat);
-
-    const pointAt = (t) => path.getPointAtLength(Math.max(0, Math.min(1, t)) * L);
-    const placeCat = (t, dir) => {
-      const p = pointAt(t);
-      cat.style.left = ((p.x / W) * 100).toFixed(3) + "%";
-      cat.style.top = Math.max(p.y, 22).toFixed(1) + "px";
-      // эмодзи-кот смотрит влево → при движении вправо отражаем
-      cat.style.setProperty("--flip", dir > 0 ? "-1" : "1");
-    };
-
-    let ct = 0.06;
-    let dir = 1;
-    placeCat(ct, dir);
-
-    if (REDUCED) return; // при уменьшенном движении лампочки просто горят
-
-    const spark = (t) => {
-      const p = pointAt(t);
-      const s = document.createElement("span");
-      s.className = "garland__spark";
-      s.textContent = "✨";
-      s.style.left = ((p.x / W) * 100).toFixed(3) + "%";
-      s.style.top = p.y.toFixed(1) + "px";
-      box.appendChild(s);
-      setTimeout(() => s.remove(), 950);
-    };
-
-    let nextBreak = performance.now() + 2400;
-    let fixUntil = 0;
-    let last = performance.now();
-
-    function frame(now) {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-
-      // 1) иногда перегорает случайная лампочка (максимум 2 сразу)
-      if (now >= nextBreak) {
-        const brokenCount = bulbs.filter((b) => b.broken).length;
-        if (brokenCount < 2) {
-          const lit = bulbs.filter((b) => !b.broken);
-          if (lit.length) {
-            const b = lit[Math.floor(Math.random() * lit.length)];
-            b.broken = true;
-            b.el.classList.remove("is-fixed");
-            b.el.classList.add("is-broken");
-          }
+    // --- звуки: тихий «пок» стекла и нежный звон, когда кот вешает новую лампочку ---
+    let audio = null;
+    function ac() {
+      try {
+        if (!audio) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          audio = new AC();
         }
-        nextBreak = now + 4200 + Math.random() * 4500;
+        if (audio.state === "suspended") audio.resume();
+        return audio;
+      } catch (e) { return null; }
+    }
+    function tone(a, freq, at, dur, peak, pan, type) {
+      const t0 = a.currentTime + at;
+      const o = a.createOscillator(), g = a.createGain();
+      o.type = type || "sine";
+      o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(peak, t0 + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      let dest = a.destination;
+      if (a.createStereoPanner) {
+        const p = a.createStereoPanner();
+        p.pan.value = Math.max(-1, Math.min(1, pan || 0));
+        p.connect(a.destination);
+        dest = p;
       }
-
-      // 2) кот бежит к ближайшей перегоревшей и чинит её
-      if (now >= fixUntil) {
-        let target = null;
-        for (const b of bulbs) {
-          if (!b.broken) continue;
-          if (!target || Math.abs(b.t - ct) < Math.abs(target.t - ct)) target = b;
+      o.connect(g); g.connect(dest);
+      o.start(t0); o.stop(t0 + dur + 0.03);
+    }
+    function playPop(pan) {
+      const a = ac(); if (!a) return;
+      try {
+        const now = a.currentTime + 0.01;
+        const n = Math.floor(a.sampleRate * 0.045);
+        const buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
+        for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+        const src = a.createBufferSource(); src.buffer = buf;
+        const bp = a.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1500; bp.Q.value = 1.1;
+        const pg = a.createGain(); pg.gain.value = 0.55;
+        src.connect(bp); bp.connect(pg); pg.connect(a.destination); src.start(now);
+        const body = a.createOscillator(), bg = a.createGain();
+        body.frequency.setValueAtTime(430, now);
+        body.frequency.exponentialRampToValueAtTime(150, now + 0.06);
+        bg.gain.setValueAtTime(0.14, now);
+        bg.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+        body.connect(bg); bg.connect(a.destination); body.start(now); body.stop(now + 0.1);
+        const f = 2200 + Math.random() * 500;
+        tone(a, f, 0.012, 0.32, 0.085, pan);
+        tone(a, f * 2.34, 0.012, 0.2, 0.035, pan);
+        for (let i = 0; i < 4; i++) {
+          tone(a, 3000 + Math.random() * 2600, 0.14 + i * 0.055, 0.07, 0.03, pan + (Math.random() - 0.5) * 0.5);
         }
-        if (target) {
-          const diff = target.t - ct;
-          const step = 0.11 * dt;
-          if (Math.abs(diff) <= step + 0.004) {
-            ct = target.t;
-            target.broken = false;
-            target.el.classList.remove("is-broken");
-            target.el.classList.add("is-fixed");
-            setTimeout(() => target.el.classList.remove("is-fixed"), 700);
-            spark(target.t);
-            fixUntil = now + 900;
-            cat.classList.add("is-idle");
-            cat.classList.remove("is-moving");
-          } else {
-            dir = diff > 0 ? 1 : -1;
-            ct += step * dir;
-            cat.classList.add("is-moving");
-            cat.classList.remove("is-idle");
-          }
+      } catch (e) { /* без звука тоже хорошо */ }
+    }
+    function playChime(pan) {
+      const a = ac(); if (!a) return;
+      try {
+        tone(a, 1318, 0, 0.22, 0.045, pan);
+        tone(a, 1976, 0.06, 0.28, 0.035, pan);
+        tone(a, 2637, 0.12, 0.3, 0.022, pan);
+      } catch (e) { /* ignore */ }
+    }
+
+    // --- состояние ---
+    const broken = new Set(); // индексы перегоревших лампочек (переживают resize)
+    const state = { W: 0, bulbs: [] };
+    const cat = {
+      x: 0, dir: 1, targetX: null, speed: 0, then: null,
+      jump: null, fixBulb: null, fixDir: 1, carry: null,
+      phase: 0, clock: 0, look: 0, lookTarget: 0, lookUntil: 0,
+      idleUntil: 0, live: false
+    };
+    const shards = [], flashes = [];
+    let nextBurn = 0;
+
+    function layout() {
+      const W = Math.max(320, document.documentElement.clientWidth || window.innerWidth || 320);
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      state.W = W;
+      const n = Math.ceil(W / SWAG) + 1;
+      const wireW = n * SWAG;
+      svg.setAttribute("width", wireW);
+      svg.setAttribute("height", 48);
+      let d = "";
+      for (let i = 0; i < n; i++) {
+        const x = i * SWAG;
+        d += "M" + x + " " + WIRE_Y + "Q" + (x + SWAG / 2) + " " + (WIRE_Y + 2 * SAG) + " " + (x + SWAG) + " " + WIRE_Y;
+      }
+      path.setAttribute("d", d);
+      for (const b of state.bulbs) b.el.remove();
+      state.bulbs = [];
+      const frag = document.createDocumentFragment();
+      let idx = 0;
+      for (let i = 0; i < n; i++) {
+        for (let k = 0; k < PER_SWAG; k++, idx++) {
+          const t = (k + 0.5) / PER_SWAG;
+          const x = i * SWAG + SWAG * t;
+          if (x > W - 6 || x < 16) continue;
+          const wy = WIRE_Y + 4 * SAG * t * (1 - t);
+          const el = document.createElement("button");
+          el.type = "button";
+          el.tabIndex = -1;
+          el.className = "garland__bulb";
+          el.style.left = x.toFixed(2) + "px";
+          el.style.top = wy.toFixed(2) + "px";
+          el.style.setProperty("--tilt", ((0.5 - t) * -22).toFixed(1) + "deg");
+          el.style.setProperty("--d", (-(idx % 48) * 0.23).toFixed(2) + "s");
+          const lamp = document.createElement("i");
+          lamp.className = "garland__lamp";
+          const rgb = COLORS[idx % COLORS.length];
+          lamp.style.setProperty("--rgb", rgb);
+          el.appendChild(lamp);
+          const b = { idx, el, lamp, x, wireY: wy, rgb, broken: false };
+          if (broken.has(idx)) { b.broken = true; el.classList.add("is-broken"); }
+          frag.appendChild(el);
+          state.bulbs.push(b);
+        }
+      }
+      box.appendChild(frag);
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(CAT_H * dpr);
+      canvas.style.width = W + "px";
+      canvas.style.height = CAT_H + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      for (const s of shards) s.dead = true;
+      flashes.length = 0;
+    }
+
+    const clampX = (x) => Math.max(14, Math.min(state.W - 14, x));
+    // место отдыха кота: справа в поле за карточками, чтобы не лежать на тексте
+    const homeX = () => (state.W >= 1100 ? state.W - 140 : state.W - 78);
+
+    // --- лампочки ---
+    function burst(x, y, rgb, count) {
+      flashes.push({ x, y, rgb, t: 0 });
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * TAU, sp = 40 + Math.random() * 130;
+        shards.push({
+          x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 70,
+          r: Math.random() * TAU, vr: (Math.random() - 0.5) * 14,
+          s: 1.6 + Math.random() * 2.4,
+          t: 0, life: 0.5 + Math.random() * 0.45,
+          spark: i % 4 === 0, rgb
+        });
+      }
+    }
+    function popBulb(b, byUser) {
+      if (b.broken) return;
+      b.broken = true;
+      broken.add(b.idx);
+      b.el.classList.remove("is-new", "is-hot");
+      b.el.classList.add("is-broken");
+      const lampY = b.wireY + 13;
+      burst(b.x, lampY, b.rgb, byUser ? 13 : 5);
+      if (byUser) playPop((b.x / state.W) * 1.6 - 0.8);
+      if (REDUCED) {
+        // без анимации кота: лампочка чинится сама через пару секунд
+        setTimeout(() => { if (b.broken) fixBulb(b, false); }, 1900);
+      }
+    }
+    function fixBulb(b, withSound) {
+      if (!b.broken) return;
+      b.broken = false;
+      broken.delete(b.idx);
+      b.el.classList.remove("is-broken", "is-hot");
+      b.el.classList.add("is-new");
+      clearTimeout(b.timer);
+      b.timer = setTimeout(() => b.el.classList.remove("is-new"), 950);
+      burst(b.x, b.wireY + 13, b.rgb, 0);
+      flashes.push({ x: b.x, y: b.wireY + 13, rgb: b.rgb, t: 0 });
+      if (withSound) playChime((b.x / state.W) * 1.6 - 0.8);
+    }
+
+    // --- кот: геометрия прыжка ---
+    function headPose(lookUp) {
+      const q = Math.max(0, Math.min(1, lookUp));
+      return { x: 16, y: -38 - 5.5 * q, rot: -0.3 * q };
+    }
+    function mouthLocal(lookUp) {
+      const h = headPose(lookUp);
+      return {
+        x: h.x + MOUTH.x * Math.cos(h.rot) - MOUTH.y * Math.sin(h.rot),
+        y: h.y + MOUTH.x * Math.sin(h.rot) + MOUTH.y * Math.cos(h.rot)
+      };
+    }
+    function jumpPose(j, t) {
+      if (t < CROUCH) {
+        const c = t / CROUCH;
+        return { dy: 0, squash: 0.55 * c, lookUp: 0.4 * c };
+      }
+      let u = t - CROUCH;
+      if (u < AIR) {
+        const s = u / AIR;
+        return { dy: -j.h * 4 * s * (1 - s), squash: -0.3 + 0.75 * s, lookUp: 0.6 + 0.25 * Math.sin(Math.PI * s) };
+      }
+      u -= AIR;
+      const e = Math.min(1, u / LAND);
+      return { dy: 0, squash: 0.4 * Math.sin(Math.PI * e), lookUp: 0.3 * (1 - e) };
+    }
+    function startJump(b) {
+      const toward = cat.fixDir || (b.x >= cat.x ? 1 : -1);
+      cat.dir = toward;
+      const mx = mouthLocal(0.85);
+      const sx = 1 + 0.075 * 0.08, sy = 1 - 0.075 * 0.12;
+      cat.x = clampX(b.x - toward * mx.x * sx * SCALE);
+      cat.targetX = null; cat.then = null;
+      cat.phase = 0;
+      cat.carry = b.rgb;
+      cat.look = 0; cat.lookTarget = 0;
+      const needed = FEET_Y + mx.y * sy * SCALE - (b.wireY + 9);
+      const h = Math.max(38, Math.min(64, needed));
+      cat.jump = { t: 0, h, bulb: b, hung: false };
+    }
+    function maybeFix() {
+      if (REDUCED || cat.jump || cat.fixBulb) return;
+      if (cat.targetX != null) return;
+      let best = null;
+      for (const b of state.bulbs) {
+        if (!b.broken) continue;
+        if (!best || Math.abs(b.x - cat.x) < Math.abs(best.x - cat.x)) best = b;
+      }
+      if (!best) return;
+      const off = mouthLocal(0.85).x * SCALE;
+      // подходим с той стороны, откуда удобно прыгать и где хватает места до края экрана
+      let dir = best.x >= cat.x ? 1 : -1;
+      let stopX = best.x - dir * off;
+      if (stopX < 14 || stopX > state.W - 14) {
+        dir = -dir;
+        stopX = best.x - dir * off;
+      }
+      stopX = clampX(stopX);
+      cat.fixBulb = best;
+      cat.fixDir = dir;
+      if (Math.abs(stopX - cat.x) < 2.5) {
+        cat.x = stopX;
+        startJump(best);
+      } else {
+        cat.dir = stopX >= cat.x ? 1 : -1;
+        cat.targetX = stopX;
+        cat.speed = 240;
+        cat.phase = 0;
+        cat.then = () => startJump(best);
+      }
+    }
+    function hop() {
+      cat.jump = { t: 0, h: 15, bulb: null, hung: true };
+      cat.phase = 0;
+    }
+    function idlePlan(now) {
+      if (REDUCED || cat.jump || cat.fixBulb || cat.targetX != null) return;
+      if (broken.size) return;
+      if (now < cat.idleUntil) return;
+      const r = Math.random();
+      if (r < 0.3) {
+        cat.lookTarget = 1; cat.lookUntil = now + 1300; cat.idleUntil = now + 2100;
+      } else if (r < 0.55) {
+        hop(); cat.idleUntil = now + 1300;
+      } else if (r < 0.85) {
+        const span = Math.min(260, state.W * 0.3);
+        let nx = cat.x + (Math.random() * 2 - 1) * span;
+        nx = Math.max(60, Math.min(state.W - 60, nx));
+        if (Math.abs(nx - cat.x) < 40) nx = cat.x + (nx >= cat.x ? 70 : -70);
+        cat.targetX = clampX(nx); cat.speed = 72; cat.phase = 0; cat.then = null;
+        cat.idleUntil = now + 1800 + Math.random() * 2500;
+      } else {
+        // просто смотрит на гирлянду и ждёт
+        cat.idleUntil = now + 900 + Math.random() * 900;
+      }
+    }
+    function tick(now, dt) {
+      cat.clock += dt;
+      // плавный взгляд вверх
+      if (now > cat.lookUntil) cat.lookTarget = 0;
+      cat.look += (cat.lookTarget - cat.look) * Math.min(1, dt * 6);
+
+      // ходьба
+      if (cat.targetX != null) {
+        const dx = cat.targetX - cat.x;
+        const move = cat.speed * dt;
+        cat.dir = dx < 0 ? -1 : 1;
+        if (Math.abs(dx) <= move) {
+          cat.x = cat.targetX;
+          cat.targetX = null;
+          cat.phase = 0;
+          const cb = cat.then; cat.then = null;
+          if (cb) cb();
         } else {
-          cat.classList.add("is-idle");
-          cat.classList.remove("is-moving");
+          cat.x += cat.dir * move;
+          cat.phase += (move / 13) * Math.PI;
         }
       }
-      placeCat(ct, dir);
+
+      // прыжок
+      if (cat.jump) {
+        const j = cat.jump;
+        j.t += dt;
+        if (j.bulb && !j.hung && j.t >= CROUCH && j.t < CROUCH + AIR) {
+          const jp = jumpPose(j, j.t);
+          const q = Math.max(0, Math.min(1, jp.lookUp));
+          const mp = mouthLocal(q);
+          const mx = cat.x + cat.dir * mp.x * (1 + jp.squash * 0.08) * SCALE;
+          const my = FEET_Y + jp.dy + mp.y * (1 - jp.squash * 0.12) * SCALE;
+          if (my <= j.bulb.wireY + 11 && Math.abs(mx - j.bulb.x) < 20) {
+            j.hung = true;
+            cat.carry = null;
+            fixBulb(j.bulb, true);
+          }
+        }
+        if (j.t >= CROUCH + AIR + LAND) {
+          const b = j.bulb;
+          cat.jump = null;
+          if (b) {
+            // если вдруг не успел повесить в воздухе — вешаем сейчас
+            if (!j.hung) { cat.carry = null; fixBulb(b, true); }
+            cat.fixBulb = null;
+            cat.idleUntil = now + 700 + Math.random() * 900;
+          }
+        }
+      }
+
+      // иногда лампочка перегорает сама (не чаще двух одновременно)
+      if (now >= nextBurn && !REDUCED) {
+        nextBurn = now + 9000 + Math.random() * 8000;
+        if (broken.size < 2) {
+          const lit = state.bulbs.filter((b) => !b.broken && b !== cat.fixBulb);
+          if (lit.length > 4) popBulb(lit[Math.floor(Math.random() * lit.length)], false);
+        }
+      }
+      maybeFix();
+      idlePlan(now);
+
+      // частицы
+      for (let i = flashes.length - 1; i >= 0; i--) {
+        flashes[i].t += dt;
+        if (flashes[i].t > 0.2) flashes.splice(i, 1);
+      }
+      for (let i = shards.length - 1; i >= 0; i--) {
+        const s = shards[i];
+        s.t += dt;
+        if (s.t >= s.life || s.dead) { shards.splice(i, 1); continue; }
+        s.vy += 560 * dt;
+        s.x += s.vx * dt; s.y += s.vy * dt; s.r += s.vr * dt;
+      }
+    }
+
+    // --- рисование кота (чёрный чиби-кот в шапке Деда Мороза и светящихся наушниках) ---
+    const INK = "#07080d", FUR = "#232839", FUR_HI = "#3d4663", FUR_LO = "#141826";
+    const RIM = "120,232,255", EYE = "#86f7ff";
+    const HAT = "#e5374f", HAT_HI = "#ff6b7f", HAT_LO = "#8e1b33";
+    const SNOW = "#f4f9ff", SNOW_LO = "#bcd6ee";
+
+    function ell(c, x, y, rx, ry) { c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); }
+    function ball(c, x, y, r, top, bottom) {
+      if (bottom) { c.fillStyle = bottom; c.beginPath(); c.arc(x, y + 0.5, r, 0, TAU); c.fill(); }
+      c.fillStyle = top; c.beginPath(); c.arc(x, y, r * 0.9, 0, TAU); c.fill();
+    }
+    function leg(c, hx, hy, ang, color, paw) {
+      const len = 13;
+      const x = hx + Math.sin(ang) * len, y = hy + Math.cos(ang) * len;
+      c.lineCap = "round";
+      c.strokeStyle = INK; c.lineWidth = 6.8;
+      c.beginPath(); c.moveTo(hx + 0.8, hy); c.lineTo(x + 0.8, y); c.stroke();
+      c.strokeStyle = color; c.lineWidth = 4.4;
+      c.beginPath(); c.moveTo(hx + 0.8, hy); c.lineTo(x + 0.8, y); c.stroke();
+      c.fillStyle = paw; c.beginPath(); c.ellipse(x + 1.4, y + 0.6, 3.4, 2.6, 0, 0, TAU); c.fill();
+    }
+    function bodyPath(c) {
+      c.beginPath();
+      c.moveTo(-23, -21);
+      c.bezierCurveTo(-23, -32, -8, -35, 6, -33);
+      c.bezierCurveTo(15, -31, 19, -23, 16, -15);
+      c.bezierCurveTo(11, -9, -18, -9, -22, -13);
+      c.bezierCurveTo(-24, -15, -24, -18, -23, -21);
+      c.closePath();
+    }
+    function hatPath(c, px, py) {
+      c.beginPath();
+      c.moveTo(11, -11);
+      c.bezierCurveTo(8, -25, 1, -37, -10, -37);
+      c.bezierCurveTo(-17, -37, -23, -33, px, py);
+      c.bezierCurveTo(px + 6, py + 4, -15, -10, -11, -8);
+      c.closePath();
+    }
+    function handBulb(c, x, y, rgb) {
+      c.save();
+      c.shadowColor = "rgba(" + rgb + ",.9)"; c.shadowBlur = 9;
+      c.fillStyle = "rgba(" + rgb + ",.95)";
+      ell(c, x, y + 7.5, 4.7, 5.5); c.fill();
+      c.restore();
+      c.fillStyle = "rgba(255,255,255,.82)";
+      c.beginPath(); c.arc(x - 1.5, y + 5.6, 1.2, 0, TAU); c.fill();
+      c.fillStyle = "#4a5466";
+      c.fillRect(x - 2.5, y - 0.5, 5, 3.6);
+    }
+    function drawCat(c, p) {
+      const walking = p.phase !== null;
+      const ph = p.phase || 0;
+      const bob = p.bob || 0;
+      const lookUp = Math.max(0, Math.min(1, p.lookUp || 0));
+      const clk = p.clock || 0;
+
+      // хвост
+      const tw = Math.sin(clk * 2.4) * 3 + lookUp * -3;
+      c.lineCap = "round"; c.lineJoin = "round";
+      c.strokeStyle = INK; c.lineWidth = 7.2;
+      c.beginPath(); c.moveTo(-22, -21 + bob);
+      c.bezierCurveTo(-33, -24 + bob, -38, -35 + bob, -35 + tw, -47 + bob); c.stroke();
+      c.strokeStyle = FUR_HI; c.lineWidth = 4.5;
+      c.beginPath(); c.moveTo(-22, -21 + bob);
+      c.bezierCurveTo(-33, -24 + bob, -38, -35 + bob, -35 + tw, -47 + bob); c.stroke();
+      c.fillStyle = INK; c.beginPath(); c.arc(-35 + tw, -47 + bob, 4.4, 0, TAU); c.fill();
+      c.fillStyle = SNOW; c.beginPath(); c.arc(-35 + tw, -47.2 + bob, 3.1, 0, TAU); c.fill();
+
+      // дальние лапы
+      const swing = walking ? Math.sin(ph) * 0.62 : 0;
+      leg(c, -13, -14 + bob, swing, "#10131f", "#181c2b");
+      leg(c, 6, -14 + bob, -swing, "#10131f", "#181c2b");
+
+      // туловище
+      c.save(); c.translate(0, bob);
+      c.save(); c.shadowColor = "rgba(" + RIM + ",.8)"; c.shadowBlur = 7;
+      c.fillStyle = INK; bodyPath(c); c.fill(); c.restore();
+      const bg = c.createLinearGradient(0, -35, 0, -9);
+      bg.addColorStop(0, FUR_HI); bg.addColorStop(0.45, FUR); bg.addColorStop(1, FUR_LO);
+      c.fillStyle = bg; c.strokeStyle = INK; c.lineWidth = 1.6;
+      bodyPath(c); c.fill(); c.stroke();
+      c.strokeStyle = "rgba(" + RIM + ",.72)"; c.lineWidth = 1.2;
+      c.beginPath(); c.moveTo(-21, -23); c.bezierCurveTo(-20, -32, -6, -34.5, 6, -32.5); c.stroke();
+      // снег на спине
+      ball(c, -9, -33.2, 3.5, SNOW, SNOW_LO);
+      ball(c, -4, -34.6, 3.8, SNOW, SNOW_LO);
+      ball(c, 1, -33.8, 3.3, SNOW, SNOW_LO);
+      c.restore();
+
+      // ближние лапы
+      leg(c, -15, -14 + bob, -swing, FUR, FUR_HI);
+      leg(c, 8, -14 + bob, swing, FUR, FUR_HI);
+
+      // голова
+      const hp = headPose(lookUp);
+      const hx = hp.x, hy = hp.y + bob, rot = hp.rot;
+      c.save();
+      c.translate(hx, hy); c.rotate(rot);
+
+      c.save(); c.shadowColor = "rgba(" + RIM + ",.85)"; c.shadowBlur = 8;
+      c.fillStyle = INK; ell(c, 0, 0, 15.5, 13); c.fill(); c.restore();
+      const hg = c.createRadialGradient(-3, -5, 1, 0, 0, 15);
+      hg.addColorStop(0, FUR_HI); hg.addColorStop(0.6, FUR); hg.addColorStop(1, FUR_LO);
+      c.fillStyle = hg; c.strokeStyle = INK; c.lineWidth = 1.6;
+      ell(c, 0, 0, 15.5, 13); c.fill(); c.stroke();
+      c.strokeStyle = "rgba(" + RIM + ",.7)"; c.lineWidth = 1.1;
+      c.beginPath(); c.ellipse(0, 0, 14.5, 12, 0, 3.35, 4.55); c.stroke();
+
+      // счастливые закрытые глаза
+      c.save(); c.shadowColor = EYE; c.shadowBlur = 6;
+      c.strokeStyle = EYE; c.lineWidth = 2.1; c.lineCap = "round";
+      c.beginPath(); c.moveTo(2.5, -0.5); c.quadraticCurveTo(5, -4.6, 7.8, -0.8); c.stroke();
+      c.beginPath(); c.moveTo(10.2, -0.9); c.quadraticCurveTo(12.4, -4.2, 14.2, -1.2); c.stroke();
+      c.restore();
+      // носик, улыбка, усы
+      c.fillStyle = "#0a0b12"; ell(c, 12.8, 2.5, 1.35, 0.95); c.fill();
+      c.strokeStyle = "#0a0b12"; c.lineWidth = 0.9;
+      c.beginPath(); c.moveTo(12.8, 3.3); c.quadraticCurveTo(12, 5.6, 9.8, 5); c.stroke();
+      c.strokeStyle = "rgba(215,230,255,.55)"; c.lineWidth = 0.6;
+      c.beginPath();
+      c.moveTo(13.2, 4); c.lineTo(19.8, 3); c.moveTo(13.2, 5); c.lineTo(19.4, 6);
+      c.moveTo(5, 4.8); c.lineTo(-1, 5.6); c.stroke();
+
+      // наушники: дужка и светящаяся чашка
+      c.strokeStyle = INK; c.lineWidth = 3.4;
+      c.beginPath(); c.ellipse(-1, -1, 14.5, 13.5, 0, 3.72, 5.02); c.stroke();
+      c.strokeStyle = "#2b3454"; c.lineWidth = 1.9;
+      c.beginPath(); c.ellipse(-1, -1, 14.5, 13.5, 0, 3.72, 5.02); c.stroke();
+      c.fillStyle = INK; ell(c, -9, 3.2, 5.2, 6); c.fill();
+      c.fillStyle = "#1a2038"; ell(c, -9, 3.2, 4.1, 4.9); c.fill();
+      c.save(); c.shadowColor = EYE; c.shadowBlur = 5;
+      c.strokeStyle = EYE; c.lineWidth = 1.2; ell(c, -9, 3.2, 3, 3.8); c.stroke(); c.restore();
+      c.fillStyle = EYE;
+      c.beginPath();
+      c.moveTo(-10.4, 0); c.lineTo(-8.4, 0); c.lineTo(-9.4, 2.4); c.lineTo(-7.6, 2.4); c.lineTo(-10.6, 6.2);
+      c.lineTo(-9.7, 3.3); c.lineTo(-11.4, 3.3); c.closePath(); c.fill();
+
+      // ухо (выглядывает из-под шапки)
+      c.fillStyle = INK; c.beginPath(); c.moveTo(6, -9); c.lineTo(18, -21.5); c.lineTo(18.2, -3.5); c.closePath(); c.fill();
+      c.fillStyle = FUR; c.beginPath(); c.moveTo(8, -9.4); c.lineTo(17.2, -19); c.lineTo(17, -5.5); c.closePath(); c.fill();
+      c.fillStyle = "rgba(" + RIM + ",.65)"; c.beginPath(); c.moveTo(17, -18.5); c.lineTo(17, -6.5); c.lineTo(16, -7); c.closePath(); c.fill();
+
+      // шапка Деда Мороза
+      const sw = Math.sin(clk * 2.3 + 0.5) * 2.4;
+      const px = -26 + sw * 0.5, py = -14 + sw;
+      c.save(); c.shadowColor = "rgba(255,70,100,.55)"; c.shadowBlur = 7;
+      c.fillStyle = INK; hatPath(c, px, py); c.fill(); c.restore();
+      const hatG = c.createLinearGradient(-16, -28, 9, -9);
+      hatG.addColorStop(0, HAT_LO); hatG.addColorStop(0.5, HAT); hatG.addColorStop(1, HAT_HI);
+      c.fillStyle = hatG; c.strokeStyle = INK; c.lineWidth = 1.4;
+      hatPath(c, px, py); c.fill(); c.stroke();
+      c.strokeStyle = "rgba(255,150,170,.55)"; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(6, -20); c.bezierCurveTo(4, -28, -3, -34, -9, -35); c.stroke();
+      // помпон
+      ball(c, px, py, 4.8, SNOW, SNOW_LO);
+      // меховая опушка
+      const brim = [[-11, -9.5, 3.2], [-7.5, -11.2, 3.4], [-3.5, -12.4, 3.6], [0.8, -13, 3.8], [5, -12.9, 3.6], [9, -12.2, 3.4], [11.8, -10.4, 3]];
+      for (const f of brim) { c.fillStyle = SNOW_LO; c.beginPath(); c.arc(f[0], f[1] + 0.6, f[2], 0, TAU); c.fill(); }
+      for (const f of brim) { c.fillStyle = SNOW; c.beginPath(); c.arc(f[0], f[1], f[2] * 0.9, 0, TAU); c.fill(); }
+
+      c.restore(); // голова
+
+      // лампочка в зубах
+      if (p.bulb) {
+        const mp = mouthLocal(lookUp);
+        handBulb(c, hp.x + mp.x - 0.5, hy + mp.y + 1.5, p.bulb);
+      }
+    }
+
+    function render() {
+      const W = state.W;
+      ctx.clearRect(0, 0, W, CAT_H);
+      const jp = cat.jump ? jumpPose(cat.jump, cat.jump.t) : { dy: 0, squash: 0, lookUp: 0 };
+      const lift = Math.max(0, -jp.dy);
+      ctx.fillStyle = "rgba(0,0,0," + Math.max(0.1, 0.36 - lift * 0.004).toFixed(3) + ")";
+      ctx.beginPath(); ctx.ellipse(cat.x, FEET_Y + 2, Math.max(8, 27 - lift * 0.22), 3.6, 0, 0, TAU); ctx.fill();
+
+      if (cat.x > -70 && cat.x < W + 70) {
+        ctx.save();
+        ctx.translate(cat.x, FEET_Y + jp.dy);
+        ctx.scale(cat.dir * SCALE, SCALE);
+        ctx.scale(1 + jp.squash * 0.08, 1 - jp.squash * 0.12);
+        const walking = cat.targetX != null;
+        drawCat(ctx, {
+          phase: walking ? cat.phase : null,
+          bob: walking ? -Math.abs(Math.sin(cat.phase)) * 1.3 : Math.sin(cat.clock * 2.1) * 0.55,
+          lookUp: Math.max(0, Math.min(1, jp.lookUp + (cat.jump ? 0 : cat.look))),
+          clock: cat.clock,
+          bulb: cat.carry
+        });
+        ctx.restore();
+      }
+
+      // вспышки
+      for (const f of flashes) {
+        const k = Math.min(1, f.t / 0.2);
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.fillStyle = "rgba(" + f.rgb + "," + (0.6 * (1 - k)).toFixed(3) + ")";
+        ctx.beginPath(); ctx.arc(f.x, f.y, 6 + 24 * k, 0, TAU); ctx.fill();
+        ctx.restore();
+      }
+      // осколки стекла
+      for (const s of shards) {
+        const a = Math.max(0, 1 - s.t / s.life);
+        ctx.save();
+        ctx.translate(s.x, s.y); ctx.rotate(s.r); ctx.globalAlpha = a;
+        if (s.spark) {
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(-1.4, -0.5, 2.8, 1); ctx.fillRect(-0.5, -1.4, 1, 2.8);
+        } else {
+          ctx.fillStyle = "rgba(" + s.rgb + ",.95)";
+          ctx.beginPath(); ctx.moveTo(-s.s, -s.s * 0.6); ctx.lineTo(s.s, -s.s * 0.2); ctx.lineTo(-s.s * 0.2, s.s); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 0.8;
+          ctx.beginPath(); ctx.moveTo(-s.s, -s.s * 0.6); ctx.lineTo(s.s, -s.s * 0.2); ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    // --- события ---
+    const onPick = (e) => {
+      const el = e.target && e.target.closest ? e.target.closest(".garland__bulb") : null;
+      if (!el || (e.pointerType === "mouse" && e.button !== 0)) return;
+      const b = state.bulbs.find((v) => v.el === el);
+      if (!b || b.broken) return;
+      e.preventDefault();
+      popBulb(b, true);
+    };
+    box.addEventListener("pointerdown", onPick);
+
+    // лампочки разгораются рядом с курсором
+    let hot = [];
+    const onMove = (e) => {
+      const next = [];
+      if (e.pointerType !== "touch" && e.clientY <= 175) {
+        for (const b of state.bulbs) {
+          if (!b.broken && Math.abs(b.x - e.clientX) < 74) next.push(b.el);
+        }
+      }
+      for (const el of hot) if (!next.includes(el)) el.classList.remove("is-hot");
+      for (const el of next) el.classList.add("is-hot");
+      hot = next;
+    };
+    document.addEventListener("pointermove", onMove, { passive: true });
+    document.documentElement.addEventListener("pointerleave", () => {
+      for (const el of hot) el.classList.remove("is-hot");
+      hot = [];
+    });
+
+    // --- запуск ---
+    layout();
+    cat.x = clampX(homeX());
+    cat.dir = 1;
+    if (REDUCED) {
+      // без анимации: статичный кот и неподвижные лампочки
+      cat.clock = 0;
+      render();
+      window.addEventListener("resize", () => {
+        layout();
+        cat.x = clampX(homeX());
+        render();
+      });
+      return;
+    }
+
+    // первый заход: кот прибегает слева и остаётся под гирляндой
+    cat.x = -46;
+    cat.targetX = clampX(homeX());
+    cat.speed = 210;
+    cat.phase = 0;
+    nextBurn = performance.now() + 5200 + Math.random() * 3000;
+    cat.idleUntil = 0;
+
+    let last = performance.now();
+    function frame(now) {
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+      last = now;
+      tick(now, dt);
+      render();
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
+
+    let rz = 0;
+    window.addEventListener("resize", () => {
+      cancelAnimationFrame(rz);
+      rz = requestAnimationFrame(() => {
+        layout();
+        cat.fixBulb = null; cat.jump = null; cat.carry = null; cat.then = null;
+        cat.targetX = null; cat.idleUntil = 0;
+        cat.x = clampX(cat.x);
+      });
+    });
   }
 
   /* ---------- зима: падающий снег ---------- */
