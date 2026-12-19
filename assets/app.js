@@ -286,16 +286,27 @@
       return;
     }
 
+    // кэшируем ответ GitHub на 10 минут (лимит без токена — 60 запросов/час на IP);
+    // при ошибке показываем последние удачные данные, если они есть
+    const GH_KEY = "yk_gh_" + user;
+    let cached = null;
+    try { cached = JSON.parse(localStorage.getItem(GH_KEY) || "null"); } catch (e) { cached = null; }
     let u = null;
-    try {
-      const res = await fetch(`https://api.github.com/users/${encodeURIComponent(user)}`, {
-        cache: "no-store",
-        headers: { Accept: "application/vnd.github+json" }
-      });
-      if (!res.ok) throw new Error("GitHub API: HTTP " + res.status);
-      u = await res.json();
-    } catch (e) {
-      console.warn("[github]", e);
+    if (cached && cached.u && Date.now() - Number(cached.at || 0) < 10 * 60 * 1000) {
+      u = cached.u;
+    } else {
+      try {
+        const res = await fetch(`https://api.github.com/users/${encodeURIComponent(user)}`, {
+          cache: "no-store",
+          headers: { Accept: "application/vnd.github+json" }
+        });
+        if (!res.ok) throw new Error("GitHub API: HTTP " + res.status);
+        u = await res.json();
+        try { localStorage.setItem(GH_KEY, JSON.stringify({ at: Date.now(), u })); } catch (e) { /* приватный режим */ }
+      } catch (e) {
+        console.warn("[github]", e);
+        if (cached && cached.u) u = cached.u;
+      }
     }
 
     const login = u?.login || user;
