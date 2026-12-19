@@ -37,6 +37,12 @@ window.SITE_CONFIG = {
   // "winter" | "spring" | "summer" | "autumn" или ?season=... в адресе.
   season: "auto",
 
+  // Фон: "none" — текущий; "aurora" — северное сияние + звёзды;
+  // "depth" — сияние + параллакс от курсора + пылинки + блики;
+  // "season" — сезонные частицы (лепестки/светлячки/листья/снег) + свет за курсором.
+  // Для предпросмотра: ?bg=aurora|depth|season
+  background: "none",
+
   // Ссылки: сколько угодно, порядок = порядок на странице
   links: [
     { label: "GitHub", handle: "@Yumekovs", url: "https://github.com/Yumekovs", icon: "github" },

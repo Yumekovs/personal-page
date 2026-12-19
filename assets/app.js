@@ -1138,8 +1138,257 @@
     requestAnimationFrame(frame);
   }
 
+  /* ---------- фоновые эффекты: ?bg=aurora | depth | season ---------- */
+  function detectBg() {
+    const allowed = ["aurora", "depth", "season", "none"];
+    const qp = String(new URLSearchParams(location.search).get("bg") || "").toLowerCase();
+    if (allowed.includes(qp)) return qp;
+    const fromCfg = String(cfg.background || "none").toLowerCase();
+    return allowed.includes(fromCfg) ? fromCfg : "none";
+  }
+
+  function initBackgroundFx(bg, season) {
+    if (bg === "none") return;
+    const TAU = Math.PI * 2;
+    const rand = (a, b) => a + Math.random() * (b - a);
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    const root = document.documentElement;
+    const glowEl = document.querySelector(".cursor-glow");
+    const canvas = document.querySelector(".bg-canvas");
+    const ctx = canvas && canvas.getContext("2d");
+    const wantCursor = bg === "depth" || bg === "season";
+    const withStars = bg === "aurora" || bg === "depth";
+    const withDust = bg === "depth";
+    const withSeason = bg === "season" && season !== "winter";
+    const st = { tx: 0.5, ty: 0.36, x: 0.5, y: 0.36, tpx: 0, tpy: 0, px: 0, py: 0 };
+
+    if (wantCursor && !REDUCED) {
+      if (glowEl) glowEl.style.transform = `translate3d(${(window.innerWidth * 0.5).toFixed(1)}px, ${(window.innerHeight * 0.36).toFixed(1)}px, 0)`;
+      window.addEventListener("pointermove", (e) => {
+        st.tx = e.clientX / Math.max(1, window.innerWidth);
+        st.ty = e.clientY / Math.max(1, window.innerHeight);
+        st.tpx = st.tx * 2 - 1;
+        st.tpy = st.ty * 2 - 1;
+      }, { passive: true });
+    } else if (glowEl) {
+      glowEl.style.display = "none";
+    }
+
+    if (!ctx) return;
+    let W = 0, H = 0, dpr = 1;
+    const stars = [], dust = [], parts = [];
+
+    const PETAL_COLORS = ["#ffd1e6", "#ffb7d5", "#ffe4f0", "#f9a8d4", "#fbcfe8"];
+    const LEAF_COLORS = ["#fb923c", "#f97316", "#f43f5e", "#facc15", "#ea580c", "#fdba74"];
+    const FLY_COLORS = ["255,236,120", "200,255,140", "255,220,140", "180,245,255"];
+
+    function resize() {
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      W = Math.max(1, window.innerWidth);
+      H = Math.max(1, window.innerHeight);
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      if (!stars.length && withStars) {
+        const n = Math.round(Math.max(60, Math.min(150, (W * H) / 16000))) + (bg === "depth" ? 20 : 0);
+        for (let i = 0; i < n; i++) {
+          stars.push({
+            x: Math.random(), y: Math.random(), r: rand(0.5, 1.6), a: rand(0.2, 0.7),
+            sp: rand(0.5, 2.2), ph: rand(0, TAU), depth: rand(0.3, 1),
+            tint: Math.random() < 0.25 ? pick(["200,220,255", "190,250,255", "230,210,255"]) : "255,255,255"
+          });
+        }
+      }
+      if (!dust.length && withDust) {
+        for (let i = 0; i < 38; i++) {
+          dust.push({
+            x: Math.random() * W, y: Math.random() * H, r: rand(0.7, 2.2),
+            vx: rand(-7, 7), vy: rand(-15, -4), ph: rand(0, TAU), sp: rand(0.5, 1.4), a: rand(0.18, 0.5),
+            tint: Math.random() < 0.4 ? "160,235,255" : "255,255,255"
+          });
+        }
+      }
+      if (!parts.length && withSeason) {
+        if (season === "spring") {
+          for (let i = 0; i < 34; i++) {
+            parts.push({
+              x: rand(-40, W + 40), y: rand(0, H), r: rand(3.6, 7.2),
+              vy: rand(22, 46), vx: rand(-10, 14), rot: rand(0, TAU), vr: rand(-1.6, 1.6),
+              sway: rand(16, 44), sp: rand(0.5, 1.1), ph: rand(0, TAU), color: pick(PETAL_COLORS), a: rand(0.55, 0.9)
+            });
+          }
+        } else if (season === "summer") {
+          for (let i = 0; i < 26; i++) {
+            parts.push({
+              bx: rand(20, W - 20), by: rand(20, H - 20), ax: rand(26, 62), ay: rand(18, 46),
+              sx: rand(0.16, 0.4), sy: rand(0.2, 0.46), ph: rand(0, TAU), r: rand(1.2, 2.4),
+              pulse: rand(0.7, 1.9), rgb: pick(FLY_COLORS), wx: rand(0.05, 0.1), wy: rand(0.04, 0.09)
+            });
+          }
+        } else {
+          for (let i = 0; i < 24; i++) {
+            parts.push({
+              x: rand(-40, W + 40), y: rand(0, H), r: rand(4.6, 8.4),
+              vy: rand(26, 52), vx: rand(-16, 18), rot: rand(0, TAU), vr: rand(-1.4, 1.4),
+              sway: rand(22, 52), sp: rand(0.6, 1.2), ph: rand(0, TAU), color: pick(LEAF_COLORS), a: rand(0.6, 0.9)
+            });
+          }
+        }
+      }
+    }
+
+    function drawStars(t) {
+      for (const s of stars) {
+        const tw = 0.55 + 0.45 * Math.sin(t * s.sp + s.ph);
+        const x = s.x * W + st.px * 16 * s.depth;
+        const y = s.y * H + st.py * 11 * s.depth;
+        const a = s.a * tw;
+        ctx.fillStyle = "rgb(" + s.tint + ")";
+        if (s.r > 1.35) {
+          ctx.globalAlpha = a * 0.22;
+          ctx.beginPath(); ctx.arc(x, y, s.r * 3.2, 0, TAU); ctx.fill();
+        }
+        ctx.globalAlpha = a;
+        ctx.beginPath(); ctx.arc(x, y, s.r, 0, TAU); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    function drawDust(t, dt) {
+      for (const d of dust) {
+        d.x += (d.vx + Math.sin(t * d.sp + d.ph) * 6) * dt;
+        d.y += d.vy * dt;
+        if (d.y < -12) { d.y = H + 10; d.x = Math.random() * W; }
+        if (d.x < -12) d.x = W + 10; else if (d.x > W + 12) d.x = -12;
+        const a = d.a * (0.55 + 0.45 * Math.sin(t * d.sp * 1.6 + d.ph));
+        ctx.globalAlpha = Math.max(0, a);
+        ctx.fillStyle = "rgb(" + d.tint + ")";
+        ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, TAU); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    function drawPetals(t, dt) {
+      for (const p of parts) {
+        p.y += p.vy * dt;
+        p.x += (p.vx + Math.sin(t * p.sp + p.ph) * p.sway * 0.7) * dt;
+        p.rot += p.vr * dt;
+        if (p.y > H + 20) { p.y = -20; p.x = rand(-40, W + 40); }
+        if (p.x < -50) p.x = W + 40; else if (p.x > W + 50) p.x = -40;
+        const r = p.r;
+        const fold = 0.55 + 0.45 * Math.abs(Math.cos(t * p.sp * 1.7 + p.ph));
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.scale(fold, 1);
+        const g = ctx.createLinearGradient(-r, -r, r, r);
+        g.addColorStop(0, "#fff2f8"); g.addColorStop(0.55, p.color); g.addColorStop(1, p.color);
+        ctx.globalAlpha = p.a;
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(0, -r);
+        ctx.bezierCurveTo(r * 1.05, -r * 0.45, r * 0.82, r * 0.72, 0, r);
+        ctx.bezierCurveTo(-r * 0.82, r * 0.72, -r * 1.05, -r * 0.45, 0, -r);
+        ctx.fill();
+        ctx.globalAlpha = p.a * 0.45;
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(0.6, r * 0.12);
+        ctx.beginPath(); ctx.moveTo(0, -r * 0.7); ctx.quadraticCurveTo(r * 0.18, 0, 0, r * 0.75); ctx.stroke();
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    }
+    function drawLeaves(t, dt) {
+      for (const p of parts) {
+        p.y += p.vy * dt;
+        p.x += (p.vx + Math.sin(t * p.sp + p.ph) * p.sway * 0.8) * dt;
+        p.rot += p.vr * dt;
+        if (p.y > H + 24) { p.y = -24; p.x = rand(-40, W + 40); }
+        if (p.x < -60) p.x = W + 50; else if (p.x > W + 60) p.x = -50;
+        const r = p.r;
+        const tumble = 0.35 + 0.65 * Math.abs(Math.cos(t * p.sp * 1.5 + p.ph));
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot + Math.sin(t * p.sp + p.ph) * 0.5);
+        ctx.scale(tumble, 1);
+        ctx.globalAlpha = p.a;
+        const g = ctx.createLinearGradient(-r, -r * 0.6, r, r * 0.6);
+        g.addColorStop(0, p.color); g.addColorStop(1, "#8a2c0d");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(-r, 0);
+        ctx.bezierCurveTo(-r * 0.45, -r * 0.78, r * 0.55, -r * 0.72, r, 0);
+        ctx.bezierCurveTo(r * 0.55, r * 0.72, -r * 0.45, r * 0.78, -r, 0);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(40,16,4,0.45)"; ctx.lineWidth = Math.max(0.6, r * 0.13);
+        ctx.beginPath(); ctx.moveTo(-r * 1.15, 0); ctx.lineTo(r * 0.9, 0); ctx.stroke();
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    }
+    function drawFireflies(t) {
+      for (const p of parts) {
+        const x = p.bx + Math.sin(t * p.sx + p.ph) * p.ax + Math.sin(t * p.wx + p.ph * 2.1) * 46;
+        const y = p.by + Math.cos(t * p.sy + p.ph * 1.4) * p.ay + Math.cos(t * p.wy + p.ph) * 34;
+        const pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * p.pulse + p.ph * 3));
+        const rad = p.r * 8;
+        const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+        g.addColorStop(0, "rgba(" + p.rgb + "," + (0.55 * pulse).toFixed(3) + ")");
+        g.addColorStop(0.35, "rgba(" + p.rgb + "," + (0.18 * pulse).toFixed(3) + ")");
+        g.addColorStop(1, "rgba(" + p.rgb + ",0)");
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(x, y, rad, 0, TAU); ctx.fill();
+        ctx.fillStyle = "rgba(255,255,240," + (0.75 * pulse + 0.2).toFixed(3) + ")";
+        ctx.beginPath(); ctx.arc(x, y, p.r, 0, TAU); ctx.fill();
+      }
+    }
+
+    function draw(t, dt) {
+      ctx.clearRect(0, 0, W, H);
+      if (withStars) drawStars(t);
+      if (withDust) drawDust(t, dt);
+      if (withSeason) {
+        if (season === "spring") drawPetals(t, dt);
+        else if (season === "summer") drawFireflies(t);
+        else drawLeaves(t, dt);
+      }
+    }
+
+    resize();
+    window.addEventListener("resize", () => {
+      resize();
+      if (REDUCED) draw(0, 0);
+    });
+
+    if (REDUCED) {
+      draw(0, 0);
+      return;
+    }
+
+    let last = performance.now();
+    function frame(now) {
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+      last = now;
+      const t = now / 1000;
+      if (wantCursor) {
+        const k = Math.min(1, dt * 6), kp = Math.min(1, dt * 3.5);
+        st.x += (st.tx - st.x) * k;
+        st.y += (st.ty - st.y) * k;
+        st.px += (st.tpx - st.px) * kp;
+        st.py += (st.tpy - st.py) * kp;
+        if (glowEl) glowEl.style.transform = `translate3d(${(st.x * window.innerWidth).toFixed(1)}px, ${(st.y * window.innerHeight).toFixed(1)}px, 0)`;
+        root.style.setProperty("--mx", st.px.toFixed(3));
+        root.style.setProperty("--my", st.py.toFixed(3));
+      }
+      draw(t, dt);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
   const season = detectSeason();
   document.documentElement.dataset.season = season;
+  const bg = detectBg();
+  document.documentElement.dataset.bg = bg;
+  if (bg !== "none") initBackgroundFx(bg, season);
   if (season === "winter") {
     initGarland();
     initSnow();
