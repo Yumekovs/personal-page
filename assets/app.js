@@ -265,6 +265,62 @@
     }
   }
 
+  /* ---------- GitHub: публичная статистика ---------- */
+  function plural(n, one, few, many) {
+    const a = Math.abs(n) % 100;
+    const b = a % 10;
+    if (a > 10 && a < 20) return many;
+    if (b > 1 && b < 5) return few;
+    if (b === 1) return one;
+    return many;
+  }
+
+  async function loadGithub() {
+    const card = $("github-card");
+    const body = $("github-body");
+    if (!card || !body) return;
+
+    const user = String(cfg.githubUser || "").trim();
+    if (!user) {
+      card.hidden = true;
+      return;
+    }
+
+    let u = null;
+    try {
+      const res = await fetch(`https://api.github.com/users/${encodeURIComponent(user)}`, {
+        cache: "no-store",
+        headers: { Accept: "application/vnd.github+json" }
+      });
+      if (!res.ok) throw new Error("GitHub API: HTTP " + res.status);
+      u = await res.json();
+    } catch (e) {
+      console.warn("[github]", e);
+    }
+
+    const login = u?.login || user;
+    const url = u?.html_url || `https://github.com/${encodeURIComponent(user)}`;
+    const avatar = u?.avatar_url || "";
+    const repos = Number(u?.public_repos ?? 0);
+    const followers = Number(u?.followers ?? 0);
+    const stats = u
+      ? `${repos} ${plural(repos, "репозиторий", "репозитория", "репозиториев")} · ` +
+        `${followers} ${plural(followers, "подписчик", "подписчика", "подписчиков")}`
+      : "публичная статистика недоступна";
+
+    body.innerHTML = `<div class="gh">
+      <div class="who">
+        ${avatar ? `<img class="who__pic who__pic--round" src="${esc(avatar)}" alt="" loading="lazy" />` : ""}
+        <div class="who__meta">
+          <div class="who__name">@${esc(login)}</div>
+          <div class="who__sub">${esc(stats)}</div>
+        </div>
+      </div>
+      <a class="gh__btn" href="${esc(url)}" target="_blank" rel="noopener noreferrer">open GitHub ↗</a>
+    </div>`;
+    card.removeAttribute("aria-busy");
+  }
+
   /* ---------- запуск ---------- */
   const stamp = $("updated-at");
   const markUpdated = () => {
@@ -285,6 +341,7 @@
 
   renderStatic();
   renderSteam();
+  loadGithub();
   refreshAll(true);
 
   // автообновление статусов каждые 20 секунд

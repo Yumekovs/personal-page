@@ -361,6 +361,57 @@ h1 {
   border-color: rgba(29, 185, 84, 0.3);
 }
 
+/* ===== GitHub public stats card ===== */
+.card--wide { grid-column: 1 / -1; }
+.card__head .pill {
+  margin-left: auto;
+  align-self: center;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 10px;
+}
+.pill--gh {
+  color: #b9a9ff;
+  background: rgba(124, 92, 255, 0.1);
+  border-color: rgba(124, 92, 255, 0.28);
+}
+.gh {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.gh .who { flex: 1 1 220px; min-width: 0; }
+.who__pic--round {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+.gh__btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 11px 22px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: border-color 0.2s, background 0.2s, transform 0.2s;
+}
+.gh__btn:hover {
+  border-color: rgba(124, 92, 255, 0.5);
+  background: rgba(124, 92, 255, 0.14);
+  transform: translateY(-1px);
+}
+@media (max-width: 520px) {
+  .gh__btn { width: 100%; }
+}
+
 /* ===== links ===== */
 .links {
   display: grid;

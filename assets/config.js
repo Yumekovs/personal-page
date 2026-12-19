@@ -26,6 +26,9 @@ window.SITE_CONFIG = {
   // но если добавишь STEAM_API_KEY в переменные Vercel — данные точнее.
   steamId: "76561198839102084",
 
+  // ---- GitHub (публичная статистика на карточке) ----
+  githubUser: "Yumekovs",
+
   // Ссылки: сколько угодно, порядок = порядок на странице
   links: [
     { label: "GitHub", handle: "@Yumekovs", url: "https://github.com/Yumekovs", icon: "github" },
