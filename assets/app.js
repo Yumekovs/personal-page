@@ -144,12 +144,11 @@
       const playing = nonSteamActivities.find((a) => a.type === 0);  // «играет в …» (не Steam)
       const spotify = d.listening_to_spotify ? d.spotify : null;
 
-      // игра из Discord (не Steam) → для карточки Steam
+      // игра из Discord (не Steam) — только для Discord-карточки
       const prevGame = state.discordGame;
       state.discordOk = true;
       state.discordStatus = status;
       state.discordGame = playing?.name || "";
-      if (prevGame !== state.discordGame) renderSteam();
 
       let html = `<div class="who">
         <img class="who__pic" src="${esc(avatar)}" alt="" loading="lazy" />
@@ -198,7 +197,6 @@
       state.discordOk = false;
       state.discordGame = "";
       state.discordStatus = "";
-      renderSteam();
       setStatus(st, "offline", "нет данных");
       const msg =
         e.code === "user_not_monitored"
@@ -212,8 +210,8 @@
   }
 
   /* ---------- Steam-карточка ----------
-     Игра и статус: приоритет у Discord (Lanyard), Steam — запасной вариант.
-     Часы/профиль/аватар: /api/steam. */
+     Игра и статус ТОЛЬКО из Steam API (/api/steam).
+     Никакого фоллбэка на Discord. */
   function renderSteam() {
     const card = $("steam-card");
     const body = $("steam-body");
@@ -227,11 +225,12 @@
     }
 
     const p = state.steam;
-    const useDiscord = state.discordOk && !!cfg.discordId;
-    const game = useDiscord ? state.discordGame : (p?.game || "");
+    const game = p?.game || "";
     const inGame = !!game;
+    const steamOnline = p?.state === 1;
+    const online = inGame || steamOnline;
 
-    if (!p && !inGame) {
+    if (!p) {
       if (state.steamLoading) {
         setStatus(st, "idle", "проверяю");
         body.innerHTML = `<p class="muted">Загружаю статус…</p>`;
@@ -243,16 +242,11 @@
       return;
     }
 
-    // Онлайн-статус — по самому Steam (Discord лишь источник игры),
-    // иначе карточка Steam светится «в сети», пока открыт Discord.
-    const steamOnline = p?.state === 1;
-    const online = inGame || steamOnline;
-
     let statusText;
     let sub;
     if (inGame) {
       statusText = "в игре";
-      sub = useDiscord ? "в игре · Discord" : "в игре · Steam";
+      sub = "в игре · Steam";
     } else {
       statusText = p?.stateLabel || (steamOnline ? "в сети" : "не в сети");
       sub = `${statusText} · Steam`;
