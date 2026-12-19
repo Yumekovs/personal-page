@@ -5,10 +5,10 @@
 
 window.SITE_CONFIG = {
   // Имя и подпись
-  name: "malorty",
-  handle: "@rohimovmark",
+  name: "Yumekov",
+  handle: "@Yumekovs",
   tagline: "Code enthusiast & memecoin scalper",
-  footerName: "malorty",
+  footerName: "Yumekov",
 
   // Аватар: ссылка на картинку или "" (тогда будут инициалы).
   // Можно положить файл в assets/avatar.png и указать "assets/avatar.png".
